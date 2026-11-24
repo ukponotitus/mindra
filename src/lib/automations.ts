@@ -29,7 +29,7 @@ export type TikTokConfig = {
 };
 
 export type ScriptSource = "mindra" | "mine" | "both";
-export type VisualSource = "library" | "ai_images" | "ai_video";
+export type VisualSource = "library" | "ai_images" | "ai_video" | "stock";
 export type ReviewMode = "script_and_video" | "video_only" | "auto" | "drafts";
 
 export type AutomationConfig = {
@@ -217,7 +217,8 @@ export type AutomationDetail = Automation & {
   runs: Run[];
   approved_once: boolean;
   /** What Mindra is set up for. `pictures`: AI pictures (characters and scenes drawn by Mindra). */
-  services: { voice: boolean; writing: boolean; pictures?: boolean; tiktok_public: boolean };
+  /** `topic_search`: Find topics looks at what's most watched in the niche on YouTube; otherwise its ideas are the AI's. */
+  services: { voice: boolean; writing: boolean; pictures?: boolean; tiktok_public: boolean; topic_search?: boolean; stock?: boolean; stock_from?: string };
   can_post_automatically: boolean;
 };
 
@@ -301,6 +302,8 @@ export type Scene = {
   /** The automation's characters in the picture, by name. */
   characters?: string[];
   picture_url: string | null;
+  /** For stock footage: who made the clip and where it's from ("Ada on Pixabay"), and its page there. */
+  credit?: { text: string; url: string } | null;
   start: number;
   end: number;
   status: "pending" | "ready" | "redo" | "failed";
@@ -321,6 +324,11 @@ export type RunDetail = Run & {
   /** The custom YouTube thumbnail: "" until the video is made, then ready, set (on YouTube), refused (by YouTube) or
    * none, with why (`note`). */
   custom_thumbnail: { status: "" | "ready" | "set" | "refused" | "none"; note: string; url: string | null };
+  /** The video waiting for approval was changed in Motion Studio after it was made: "remake" makes it again with the
+   * changes (approving is refused until then). */
+  edited: boolean;
+  /** Where its pictures came from: a scene is drawn again for AI pictures, another clip found for stock footage. */
+  visual_source: VisualSource;
   review_note: string;
   voice_characters: number;
   narration_seconds: number | null;
@@ -350,6 +358,8 @@ export type Preset = {
   topics: string[];
   /** What the template's card says: how many credits it uses, how fast it is, what's special. */
   tags: string[];
+  /** Example videos it makes, for the niche's card. */
+  examples: string[];
   /** Kept for the automations made from it, not offered any more. */
   hidden: boolean;
   credits_per_video: number;
@@ -753,6 +763,51 @@ export function useAddTopics(id: string) {
   });
 }
 
+/** An idea for a new topic, and why the audience would want it. */
+export type FoundTopic = { topic: string; why: string };
+
+export type FoundTopics = {
+  topics: FoundTopic[];
+  /** The niche's most watched videos of the last year on YouTube, when Mindra could look (`from_youtube`). */
+  popular: { title: string; views: number | null; url: string }[];
+  from_youtube: boolean;
+  /** The title of the video these are more like, for More like this. */
+  like: string;
+  /** Why YouTube wasn't looked at, when it wasn't. */
+  note: string;
+};
+
+/** Step 2, Find topics: ideas people look for in the niche, or, with `like` (a run's id), more like one of its videos.
+ * Nothing is saved until the person adds the ones they want. */
+export function useFindTopics(id: string) {
+  return useMutation({
+    mutationFn: (like?: string) => apiRequest<FoundTopics>(`/api/automations/${id}/find-topics/`, { method: "POST", body: like ? { like } : {} }),
+  });
+}
+
+/** One posted video's numbers on one platform, as Mindra last read them there (null when the platform doesn't share it). */
+export type PostNumbers = {
+  platform: PlatformId;
+  url: string;
+  posted_at: string;
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  read_at: string | null;
+};
+
+export type VideoResult = { run: string; title: string; topic: string; posted_at: string; posts: PostNumbers[] };
+
+/** Step 9: how each video that went out did. */
+export function useAutomationResults(id: string | undefined) {
+  return useQuery({
+    queryKey: ["automations", "results", id ?? ""],
+    queryFn: () => apiRequest<{ videos: VideoResult[] }>(`/api/automations/${id}/results/`),
+    enabled: Boolean(id),
+  });
+}
+
 export function useCharacterAction(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -845,7 +900,7 @@ export type RunAction =
   | { action: "approve"; body?: ApproveBody }
   | { action: "revise"; body: { part: string; note?: string } }
   | { action: "reject"; body?: { note?: string } }
-  | { action: "retry" | "cancel"; body?: undefined }
+  | { action: "retry" | "cancel" | "remake"; body?: undefined }
   | { action: "thumbnail"; body: { choice: "another" | "none" | "custom" } };
 
 export function useRunAction(id: string) {

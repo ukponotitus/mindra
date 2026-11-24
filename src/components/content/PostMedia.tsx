@@ -16,6 +16,7 @@ import AiImageForm from "./AiImageForm";
 import { PostPhotos } from "./ContentCard";
 import GraphicEditor from "./GraphicEditor";
 import ShareButton from "./ShareButton";
+import VerticalVersion from "./VerticalVersion";
 
 const MAX_PHOTOS = 10;
 const ACCEPT = "image/*,.heic,.heif,video/*,.m4v,.mov";
@@ -337,6 +338,7 @@ export default function PostMedia({ piece, text }: { piece: ContentPiece; text: 
           />
         )}
       </div>
+      <VerticalVersion piece={piece} />
       {locked && <p className="mt-2 text-xs text-pretty text-muted-foreground">{locked}</p>}
       {setMedia.isError && !picking && (
         <p role="alert" className="mt-2 text-sm text-pretty text-red-700">

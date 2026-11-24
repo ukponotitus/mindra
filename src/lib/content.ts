@@ -105,7 +105,28 @@ export function useContentPiece(id: string | undefined) {
     queryKey: ["content", "detail", id],
     queryFn: () => apiRequest<ContentPiece>(`/api/content/${id}/`),
     enabled: Boolean(id),
-    refetchInterval: (query) => (isPublishing(query.state.data) ? PUBLISHING_POLL_MS : false),
+    // While it's posting, or its video is being made (a vertical version, or the recording made vertical).
+    refetchInterval: (query) => (isPublishing(query.state.data) ? PUBLISHING_POLL_MS : query.state.data?.clip?.status === "rendering" ? VIDEO_POLL_MS : false),
+  });
+}
+
+const VIDEO_POLL_MS = 5000;
+
+/** The platforms that want vertical video (the backend's content/short_video.py). */
+export const SHORT_FORM_PLATFORMS = ["youtube_shorts", "tiktok", "instagram"];
+
+/** A vertical version of the post's video (`vertical`), made from its landscape one or its short recording; or back to
+ * the original (`original`) when one failed or isn't wanted. */
+export function usePostVideoShape() {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshContent();
+  return useMutation({
+    mutationFn: ({ id, change }: { id: string; change: "vertical" | "original" }) =>
+      apiRequest<ContentPiece>(`/api/content/${id}/media/${change}/`, { method: "POST" }),
+    onSuccess: (piece) => {
+      queryClient.setQueryData(["content", "detail", piece.id], piece);
+      refresh();
+    },
   });
 }
 

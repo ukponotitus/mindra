@@ -243,6 +243,8 @@ export type ClipSummary = {
   duration: number;
   shape: ClipShape;
   status: "suggested" | "rendering" | "ready" | "failed";
+  /** Why it couldn't be made, when it failed. */
+  error?: string;
   is_stale: boolean;
   /** The Motion Studio project whose video this clip carries, or null for a clip of a recording. */
   studio_project: string | null;

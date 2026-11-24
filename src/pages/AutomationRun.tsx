@@ -267,6 +267,17 @@ export function VideoApproval({ run }: { run: RunDetail }) {
         <h3 className="font-semibold text-foreground">Approve the video</h3>
         <p className="mt-1 text-sm text-pretty text-muted-foreground">Watch it and check its words. Once approved, it&apos;s saved in the Content Library and scheduled.</p>
       </div>
+      {run.edited && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+          <p className="min-w-0 flex-1 text-sm text-pretty text-amber-900">
+            You changed this video in Motion Studio after it was made. Make it again with your changes, then approve it.
+          </p>
+          <button type="button" disabled={act.isPending} onClick={() => act.mutate({ action: "remake" })} className={buttonStyles({ size: "sm" })}>
+            {act.isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+            Make it again with my changes
+          </button>
+        </div>
+      )}
       {failed.length > 0 && (
         <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3">
           <p className="text-sm font-medium text-amber-900">Checks that didn&apos;t pass</p>
@@ -290,9 +301,12 @@ export function VideoApproval({ run }: { run: RunDetail }) {
         <div className="space-y-3">
           <Player run={run} />
           {run.project && (
-            <Link to={`/studio/${run.project}`} className={buttonStyles({ variant: "secondary", size: "sm" })}>
-              Open in Motion Studio
-            </Link>
+            <div className="space-y-1">
+              <Link to={`/studio/${run.project}`} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+                Edit in Motion Studio
+              </Link>
+              <p className="text-xs text-pretty text-muted-foreground">Change pictures, timing, text or music there, then come back to make it again with your changes.</p>
+            </div>
           )}
           <ThumbnailChoice run={run} />
         </div>
@@ -407,7 +421,7 @@ export function VideoApproval({ run }: { run: RunDetail }) {
           confirmLabel="Reject"
           onConfirm={() => act.mutate({ action: "reject" })}
         />
-        <button type="button" onClick={approve} disabled={act.isPending || !title.trim()} className={buttonStyles({ variant: "primary" })}>
+        <button type="button" onClick={approve} disabled={act.isPending || !title.trim() || run.edited} className={buttonStyles({ variant: "primary" })}>
           {act.isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
           Approve and schedule
         </button>

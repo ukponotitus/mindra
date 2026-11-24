@@ -1,15 +1,21 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronLeft, CircleAlert, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, CircleAlert, LoaderCircle, Plus, Search, Trash2, Upload } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
+import DeleteAutomation from "../components/automations/DeleteAutomation";
+import NineSteps from "../components/automations/NineSteps";
 import PlatformCards from "../components/automations/PlatformCards";
+import TopicIdeas from "../components/automations/TopicIdeas";
+import VideoResults from "../components/automations/VideoResults";
 import VoicePicker from "../components/automations/VoicePicker";
 import { ErrorNote } from "../components/automations/parts";
-import { CheckRow, ChoiceCard, inputClass, Section, Stepper, Tag } from "../components/automations/widgets";
+import { CheckRow, ChoiceCard, inputClass, Section, Tag } from "../components/automations/widgets";
 import { buttonStyles } from "../components/ui/button";
 import { ApiError } from "../lib/api";
 import {
   ART_STYLES,
+  LANGUAGES,
   REVIEW_MODES,
+  TONES,
   scheduleSummary,
   useAddTopics,
   useAutomation,
@@ -18,6 +24,8 @@ import {
   useAutomationSummary,
   useCharacterAction,
   useDrawCharacter,
+  useFindTopics,
+  runIsWorking,
   useRemoveTopic,
   useStartRun,
   useUpdateAutomation,
@@ -34,7 +42,7 @@ import {
   type VisualSource,
 } from "../lib/automations";
 import { cn } from "../lib/cn";
-import { SETUP_STEPS } from "./AutomationNew";
+import { useUploadAsset } from "../lib/studio";
 
 const LENGTHS = [1, 2, 3, 4, 5, 6, 8, 9];
 const LEADS: [number, string][] = [
@@ -46,10 +54,21 @@ const LEADS: [number, string][] = [
   [48, "Two days before"],
 ];
 const VISUAL_SOURCES: Record<VisualSource, { label: string; detail: string }> = {
+  ai_images: { label: "AI pictures for each scene", detail: "Mindra draws a picture for each part of the script, in the art style below, with a slow zoom." },
+  stock: { label: "Stock footage", detail: "A real video clip for each part of the script, from a free stock library. The library and the people who filmed the clips are credited in each video's description." },
   library: { label: "My photos and clips", detail: "Chosen from your uploads, in More settings." },
-  ai_images: { label: "AI pictures for each scene", detail: "Mindra draws a picture for each part of the script, in the art style below." },
-  ai_video: { label: "AI video clips for each scene", detail: "Moving footage for every scene. The dearest and slowest." },
+  ai_video: { label: "AI video clips (not available yet)", detail: "Moving AI footage isn't built yet. Choose AI pictures or your own photos and clips." },
 };
+const STOCK_SITES: Record<string, string> = { Pixabay: "https://pixabay.com", Pexels: "https://www.pexels.com" };
+// Where each kind of problem is fixed: the step's section.
+const PROBLEM_STEPS: Record<string, string> = { content: "topics", characters: "characters", video: "visuals", platforms: "schedule", schedule: "schedule" };
+
+function problemStep(problem: Problem) {
+  // Something Mindra itself must switch on can't be fixed on the page (unless the message says what to choose instead).
+  if (/(on|for) Mindra/i.test(problem.message) && !/choose/i.test(problem.message)) return "";
+  if (problem.field === "video" && /voice/i.test(problem.message)) return "voice";
+  return PROBLEM_STEPS[problem.field] ?? "";
+}
 
 function errorText(error: unknown): string {
   if (!error) return "";
@@ -132,11 +151,11 @@ function ProblemList({ problems }: { problems: Problem[] }) {
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <span>
             {problem.message}
-            {problem.field === "characters" && (
+            {problemStep(problem) && (
               <>
                 {" "}
-                <a href="#characters" className="font-medium underline underline-offset-2">
-                  Add one
+                <a href={`#${problemStep(problem)}`} className="font-medium underline underline-offset-2">
+                  {problem.field === "characters" ? "Add one" : "Fix it"}
                 </a>
               </>
             )}
@@ -242,12 +261,49 @@ function Queue({ automation, source }: { automation: AutomationDetail; source: S
   );
 }
 
+// The pictures a character can be uploaded as (camera photos are made smaller first; PNGs keep their transparency).
+const PICTURE_TYPES = "image/png,image/jpeg,image/webp,image/heic,image/heif";
+
+/** Upload a picture into the workspace's media, then hand its id on: a character's own picture. */
+function usePictureUpload() {
+  const upload = useUploadAsset();
+  const input = useRef<HTMLInputElement>(null);
+  const field = (onPicked: (file: File) => void) => (
+    <input
+      ref={input}
+      type="file"
+      accept={PICTURE_TYPES}
+      hidden
+      onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file) onPicked(file);
+      }}
+    />
+  );
+  return { upload, open: () => input.current?.click(), field };
+}
+
 function CharacterCard({ automation, character }: { automation: AutomationDetail; character: Character }) {
   const act = useCharacterAction(automation.id);
   const draw = useDrawCharacter(automation.id);
+  const { upload, open, field } = usePictureUpload();
   const drawing = character.drawing === "making" || draw.isPending;
+  const uploading = upload.isPending || (act.isPending && act.variables?.action === "change");
   const canDraw = automation.services.pictures === true && Boolean(character.kind || character.description);
-  const problem = draw.error ? errorText(draw.error) : character.drawing === "failed" ? character.drawing_error : "";
+  const problem = upload.error
+    ? errorText(upload.error)
+    : act.error
+      ? errorText(act.error)
+      : draw.error
+        ? errorText(draw.error)
+        : character.drawing === "failed"
+          ? `${character.drawing_error} You can upload a picture of them instead.`
+          : "";
+  const pictureChosen = (file: File) => {
+    draw.reset();
+    upload.mutate({ file }, { onSuccess: (asset) => act.mutate({ action: "change", character: character.id, body: { picture: asset.id } }) });
+  };
   return (
     <li className="rounded-lg border border-border p-3">
       <div className="flex items-center gap-3">
@@ -255,31 +311,37 @@ function CharacterCard({ automation, character }: { automation: AutomationDetail
           <img src={character.picture_url} alt={`${character.name}'s picture`} className="size-20 shrink-0 rounded-lg object-cover" />
         ) : (
           <span aria-hidden="true" className="grid size-20 shrink-0 place-items-center rounded-lg bg-primary/10 text-xl font-semibold text-primary">
-            {drawing ? <LoaderCircle className="size-5 animate-spin" /> : character.name.slice(0, 1)}
+            {drawing || uploading ? <LoaderCircle className="size-5 animate-spin" /> : character.name.slice(0, 1)}
           </span>
         )}
         <span className="min-w-0 flex-1">
           <span className="block font-medium text-foreground">{character.name}</span>
           <span className="block truncate text-sm text-muted-foreground">{[character.kind, character.voice_name ? `${character.voice_name} voice` : "no voice yet"].filter(Boolean).join(" · ")}</span>
-          <span role="status" className="mt-1 block text-xs text-muted-foreground">
+          <span role="status" className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
             {drawing ? (
               "Drawing the picture… about half a minute"
-            ) : canDraw ? (
-              <button type="button" onClick={() => draw.mutate(character.id)} className="font-medium text-primary hover:underline">
-                {character.picture_url ? "Draw again" : "Draw a picture"}
-              </button>
-            ) : !character.picture_url && automation.services.pictures !== true ? (
-              "AI pictures aren't switched on yet"
-            ) : !character.picture_url ? (
-              "Say what they are to get a picture"
-            ) : null}
+            ) : uploading ? (
+              "Uploading the picture…"
+            ) : (
+              <>
+                {canDraw && (
+                  <button type="button" onClick={() => draw.mutate(character.id)} className="font-medium text-primary hover:underline">
+                    {character.picture_url ? "Draw again" : "Draw a picture"}
+                  </button>
+                )}
+                <button type="button" onClick={open} className="font-medium text-primary hover:underline">
+                  {character.picture_url ? "Upload another" : "Upload a picture"}
+                </button>
+              </>
+            )}
           </span>
+          {field(pictureChosen)}
         </span>
         <button type="button" onClick={() => act.mutate({ action: "remove", character: character.id })} disabled={act.isPending} aria-label={`Remove ${character.name}`} className={buttonStyles({ variant: "ghost", size: "icon", className: "size-8 self-start" })}>
           <Trash2 aria-hidden="true" className="size-4" />
         </button>
       </div>
-      {problem && !drawing && <p className="mt-2 text-xs text-pretty text-red-700">{problem}</p>}
+      {problem && !drawing && !uploading && <p className="mt-2 text-xs text-pretty text-red-700">{problem}</p>}
     </li>
   );
 }
@@ -292,6 +354,9 @@ function AddCharacter({ automation }: { automation: AutomationDetail }) {
   const [kind, setKind] = useState("");
   const [description, setDescription] = useState("");
   const [voice, setVoice] = useState("");
+  const [picture, setPicture] = useState<File | null>(null);
+  const preview = usePreview(picture);
+  const { upload, open: choosePicture, field } = usePictureUpload();
   const ids = useId();
   if (!open) {
     return (
@@ -344,20 +409,47 @@ function AddCharacter({ automation }: { automation: AutomationDetail }) {
           <p className="text-sm text-muted-foreground">Voices aren&apos;t set up on Mindra yet.</p>
         )}
       </div>
-      {act.error && <ErrorNote>{errorText(act.error)}</ErrorNote>}
+      <div>
+        <p className="mb-1 text-sm font-medium text-foreground">Picture (optional)</p>
+        <div className="flex flex-wrap items-center gap-3">
+          {preview && <img src={preview} alt="" className="size-14 rounded-lg object-cover" />}
+          <button type="button" onClick={choosePicture} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+            <Upload aria-hidden="true" className="size-4" />
+            {picture ? "Choose another" : "Upload a picture"}
+          </button>
+          {picture && (
+            <button type="button" onClick={() => setPicture(null)} className="text-sm font-medium text-muted-foreground hover:text-foreground hover:underline">
+              Remove
+            </button>
+          )}
+          {field(setPicture)}
+        </div>
+        <p className="mt-1 text-xs text-pretty text-muted-foreground">
+          {automation.services.pictures
+            ? "Your own picture of them, or leave it and Mindra draws them from the description."
+            : "Your own picture of them, made in any drawing app. It's used for every scene, so they look the same in every episode."}
+        </p>
+      </div>
+      {(act.error || upload.error) && <ErrorNote>{errorText(upload.error || act.error)}</ErrorNote>}
       <div className="flex gap-2">
         <button
           type="button"
-          disabled={act.isPending || !name.trim()}
-          onClick={() =>
-            act.mutate(
-              { action: "add", body: { name: name.trim(), kind: kind.trim(), description: description.trim(), voice_id: voice, voice_name: chosen?.name ?? "" } },
-              { onSuccess: () => (setOpen(false), setName(""), setKind(""), setDescription(""), setVoice("")) },
-            )
-          }
+          disabled={act.isPending || upload.isPending || !name.trim()}
+          onClick={() => {
+            const add = (pictureId?: string) =>
+              act.mutate(
+                {
+                  action: "add",
+                  body: { name: name.trim(), kind: kind.trim(), description: description.trim(), voice_id: voice, voice_name: chosen?.name ?? "", ...(pictureId ? { picture: pictureId } : {}) },
+                },
+                { onSuccess: () => (setOpen(false), setName(""), setKind(""), setDescription(""), setVoice(""), setPicture(null)) },
+              );
+            if (picture) upload.mutate({ file: picture }, { onSuccess: (asset) => add(asset.id) });
+            else add();
+          }}
           className={buttonStyles({ size: "sm" })}
         >
-          {act.isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+          {(act.isPending || upload.isPending) && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
           Add
         </button>
         <button type="button" onClick={() => setOpen(false)} className={buttonStyles({ variant: "ghost", size: "sm" })}>
@@ -366,6 +458,83 @@ function AddCharacter({ automation }: { automation: AutomationDetail }) {
       </div>
     </li>
   );
+}
+
+/** A text setting that saves as it's typed (the form's autosave). */
+function TextSetting({
+  label,
+  value,
+  onSave,
+  placeholder,
+  rows = 1,
+  maxLength = 300,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onSave: (value: string) => void;
+  placeholder?: string;
+  rows?: number;
+  maxLength?: number;
+  hint?: string;
+}) {
+  const id = useId();
+  const [text, setText] = useState(value);
+  const change = (next: string) => {
+    setText(next);
+    onSave(next.trim());
+  };
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-foreground">
+        {label}
+      </label>
+      {rows > 1 ? (
+        <textarea id={id} value={text} rows={rows} maxLength={maxLength} placeholder={placeholder} onChange={(event) => change(event.target.value)} className={cn(inputClass, "leading-relaxed")} />
+      ) : (
+        <input id={id} value={text} maxLength={maxLength} placeholder={placeholder} onChange={(event) => change(event.target.value)} className={inputClass} />
+      )}
+      {hint && <p className="mt-1.5 text-xs text-pretty text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}
+
+/** Step 2's Find topics: ideas people look for in the niche, to tick and add to the list. */
+function FindTopics({ automation }: { automation: AutomationDetail }) {
+  const find = useFindTopics(automation.id);
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" disabled={find.isPending} onClick={() => find.mutate(undefined, { onSuccess: () => setOpen(true) })} className={buttonStyles({ variant: "secondary" })}>
+          {find.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Search aria-hidden="true" className="size-4" />}
+          {find.isPending ? "Finding topics…" : "Find topics"}
+        </button>
+        <p className="min-w-0 flex-1 text-sm text-pretty text-muted-foreground">
+          {automation.services.topic_search
+            ? "Mindra looks at the most watched videos in your niche on YouTube this year and suggests new topics like them."
+            : "Mindra's AI suggests topics people in your niche usually look for."}
+        </p>
+      </div>
+      {find.error && <ErrorNote>{errorText(find.error)}</ErrorNote>}
+      {open && find.data && <TopicIdeas automationId={automation.id} found={find.data} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/** A chosen file's picture to show before it's uploaded. */
+function usePreview(file: File | null) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!file) {
+      setUrl("");
+      return;
+    }
+    const made = URL.createObjectURL(file);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
+  return url;
 }
 
 function Labelled({ label, children }: { label: string; children: (id: string) => ReactNode }) {
@@ -380,15 +549,19 @@ function Labelled({ label, children }: { label: string; children: (id: string) =
   );
 }
 
-/** The setup, on one page that saves as it's changed: name, where the scripts come from and the queue, the characters
- * (the kids cartoon), look and voice, schedule, review and posting, with the summary beside it. Everything else is
- * in More settings (the older six-step wizard). */
+/** The setup, on one page that saves as it's changed, laid out as the nine steps of running a faceless channel
+ * (NineSteps): the niche, the topics (with Find topics), the script, the voiceover, the visuals (with the characters),
+ * editing (what waits for approval, and Motion Studio before it), the title, description and thumbnail, the upload
+ * schedule and where it posts, and the results, with the summary beside it. The kinds that post what the workspace
+ * already has skip the steps that make a video. The rest is in More settings (the older six-step wizard). */
 function SetupForm({ automation: saved }: { automation: AutomationDetail }) {
   const navigate = useNavigate();
   const { save, pending, saving, error } = useAutosave(saved.id);
   const automation = withPending(saved, pending);
   const action = useAutomationAction(automation.id);
   const start = useStartRun(automation.id);
+  // A video being made for it (a sample, or one on the schedule): one at a time, so the sample waits for it.
+  const working = automation.runs.find(runIsWorking);
   const summary = useAutomationSummary();
   const [name, setName] = useState(automation.name);
   const [showVoice, setShowVoice] = useState(false);
@@ -442,24 +615,210 @@ function SetupForm({ automation: saved }: { automation: AutomationDetail }) {
         )}
 
         {create ? (
-          <Section title="Where do the scripts come from?" hint="Each scheduled day, Mindra takes the next item from the queue below.">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <ChoiceCard name="source" value="mindra" current={config.script.source} onChange={(value) => set("script", { source: value })} title="Mindra writes them" detail={`From ${kids ? "story ideas" : "topics"} you list`} />
-              <ChoiceCard name="source" value="mine" current={config.script.source} onChange={(value) => set("script", { source: value })} title="I'll write them" detail="Paste finished scripts" />
-              <ChoiceCard name="source" value="both" current={config.script.source} onChange={(value) => set("script", { source: value })} title="Both" detail="Use my scripts first, then Mindra fills gaps" />
-            </div>
-            {config.script.source !== "mine" && (
-              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-                <CheckRow label="Let Mindra suggest topics when the queue runs out" checked={config.topics.source !== "list"} onChange={(on) => set("topics", { source: on ? "both" : "list" })} />
+          <>
+            <Section id="niche" title="1. Niche" hint="What the channel is about and who it's for. Every script, topic and title is written for them.">
+              <div className="grid gap-4">
+                <TextSetting
+                  label="What the channel is about"
+                  value={config.content.niche}
+                  onSave={(niche) => set("content", { niche })}
+                  placeholder="e.g. Bible stories retold simply, or Football tactics explained"
+                />
+                <TextSetting label="Who it's for" value={config.content.audience} onSave={(audience) => set("content", { audience })} placeholder="e.g. Families with young children" />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Labelled label="Tone">
+                    {(id) => (
+                      <select id={id} value={config.content.tone} onChange={(event) => set("content", { tone: event.target.value })} className={cn(inputClass, "capitalize")}>
+                        {TONES.map((tone) => (
+                          <option key={tone} value={tone}>
+                            {tone}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Labelled>
+                  <Labelled label="Language">
+                    {(id) => (
+                      <select id={id} value={config.content.language} onChange={(event) => set("content", { language: event.target.value })} className={inputClass}>
+                        {Object.entries(LANGUAGES).map(([code, label]) => (
+                          <option key={code} value={code}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Labelled>
+                </div>
               </div>
-            )}
-            <Queue automation={automation} source={config.script.source} />
-            {automation.queue.low && config.topics.source === "list" && (
-              <p className="mt-3 text-sm text-pretty text-amber-800">Fewer than 3 in the queue: add more, or let Mindra suggest topics, so it doesn&apos;t run out.</p>
-            )}
-          </Section>
+            </Section>
+
+            <Section id="topics" title="2. Topics" hint="Each video takes the next topic from this list. Find topics people look for, or add your own.">
+              <FindTopics automation={automation} />
+              {config.script.source !== "mine" && (
+                <div className="mt-4">
+                  <CheckRow label="When the list runs out, let Mindra choose a new topic itself" checked={config.topics.source !== "list"} onChange={(on) => set("topics", { source: on ? "both" : "list" })} />
+                </div>
+              )}
+              <Queue automation={automation} source={config.script.source} />
+              {automation.queue.low && config.topics.source === "list" && (
+                <p className="mt-3 text-sm text-pretty text-amber-800">Fewer than 3 on the list: add more, or let Mindra choose when it runs out, so it doesn&apos;t stop.</p>
+              )}
+            </Section>
+
+            <Section id="script" title="3. Script" hint="Mindra writes each script from its topic, in your channel's tone, to the length below.">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <ChoiceCard name="source" value="mindra" current={config.script.source} onChange={(value) => set("script", { source: value })} title="Mindra writes them" detail={`From the ${kids ? "story ideas" : "topics"} on the list`} />
+                <ChoiceCard name="source" value="mine" current={config.script.source} onChange={(value) => set("script", { source: value })} title="I'll write them" detail="Paste finished scripts into the list" />
+                <ChoiceCard name="source" value="both" current={config.script.source} onChange={(value) => set("script", { source: value })} title="Both" detail="My scripts first, then Mindra fills gaps" />
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                <Labelled label="Length">
+                  {(id) => (
+                    <select id={id} value={config.content.minutes} onChange={(event) => set("content", { minutes: Number(event.target.value) })} className={inputClass}>
+                      {LENGTHS.map((minutes) => (
+                        <option key={minutes} value={minutes}>
+                          About {minutes} minute{minutes === 1 ? "" : "s"}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </Labelled>
+              </div>
+              <div className="mt-4 grid gap-4">
+                <TextSetting label="How each video opens (optional)" value={config.script.opening} onSave={(opening) => set("script", { opening })} placeholder="e.g. Open with the most surprising fact" maxLength={500} />
+                <TextSetting label="How it ends (optional)" value={config.script.closing} onSave={(closing) => set("script", { closing })} placeholder="e.g. Sum up the one idea to remember" maxLength={500} />
+                <TextSetting label="Call to action (optional)" value={config.script.call_to_action} onSave={(call_to_action) => set("script", { call_to_action })} placeholder="e.g. Invite them to subscribe for the next one" maxLength={500} />
+              </div>
+              {(config.script.scripture || automation.preset === "prayer" || automation.preset === "bible_stories") && (
+                <div className="mt-4">
+                  <CheckRow label="Quote the Bible word for word, and check every quote" checked={config.script.scripture} onChange={(scripture) => set("script", { scripture })} />
+                </div>
+              )}
+              <p className="mt-4 text-sm text-muted-foreground">
+                The writer&apos;s rules and words to avoid are in{" "}
+                <Link to={`/automations/${automation.id}/settings?step=content`} className="font-medium text-primary hover:underline">
+                  More settings
+                </Link>
+                .
+              </p>
+            </Section>
+
+            <Section id="voice" title="4. Voiceover" hint="An AI voice reads each script. Captions are timed to it word by word.">
+              <dl className="text-sm">
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="text-muted-foreground">Voice:</dt>
+                  <dd className="font-medium text-foreground">{voicePicked || "Not chosen yet"}</dd>
+                  {automation.services.voice ? (
+                    <button type="button" onClick={() => setShowVoice((value) => !value)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                      {showVoice ? "Hide voices" : voicePicked ? "Change" : "Choose a voice"}
+                      <ChevronDown aria-hidden="true" className={cn("size-3.5 transition-transform", showVoice && "rotate-180")} />
+                    </button>
+                  ) : (
+                    <span className="text-muted-foreground">(voices aren&apos;t set up on Mindra yet)</span>
+                  )}
+                </div>
+              </dl>
+              {showVoice && (
+                <div className="mt-3">
+                  <VoicePicker value={config.voice.voice_id} onChange={(voice) => set("voice", { voice_id: voice.id, voice_name: voice.name })} />
+                </div>
+              )}
+              <p className="mt-3 text-sm text-muted-foreground">
+                How names and words are said (pronunciations) is in{" "}
+                <Link to={`/automations/${automation.id}/settings?step=video`} className="font-medium text-primary hover:underline">
+                  More settings
+                </Link>
+                .
+              </p>
+            </Section>
+
+            <Section id="visuals" title="5. Visuals" hint="What's on screen while the voice speaks: pictures with a slow zoom, captions, and music underneath.">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Labelled label="Pictures">
+                  {(id) => (
+                    <select id={id} value={config.visuals.source} onChange={(event) => set("visuals", { source: event.target.value })} className={inputClass}>
+                      {(Object.keys(VISUAL_SOURCES) as VisualSource[])
+                        .filter((source) => source !== "ai_video" || config.visuals.source === "ai_video")
+                        .map((source) => (
+                          <option key={source} value={source}>
+                            {VISUAL_SOURCES[source].label}
+                          </option>
+                        ))}
+                    </select>
+                  )}
+                </Labelled>
+                {(config.visuals.source === "ai_images" || config.visuals.source === "ai_video") && (
+                  <Labelled label="Art style">
+                    {(id) => (
+                      <select id={id} value={config.content.art_style} onChange={(event) => set("content", { art_style: event.target.value })} className={inputClass}>
+                        {Object.entries(ART_STYLES).map(([key, label]) => (
+                          <option key={key} value={key}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </Labelled>
+                )}
+                <Labelled label="Shape">
+                  {(id) => (
+                    <select id={id} value={config.content.shape} onChange={(event) => set("content", { shape: event.target.value })} className={inputClass}>
+                      <option value="16:9">Landscape 16:9 (YouTube)</option>
+                      <option value="9:16">Vertical 9:16 (Shorts, TikTok)</option>
+                    </select>
+                  )}
+                </Labelled>
+              </div>
+              <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
+                {VISUAL_SOURCES[config.visuals.source].detail}
+                {config.visuals.source === "stock" && automation.services.stock_from && (
+                  <>
+                    {" "}
+                    <a href={STOCK_SITES[automation.services.stock_from]} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
+                      Stock footage provided by {automation.services.stock_from}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </>
+                )}
+                {config.visuals.source === "library" && (
+                  <>
+                    {" "}
+                    <Link to={`/automations/${automation.id}/settings?step=video`} className="font-medium text-primary hover:underline">
+                      Choose them
+                    </Link>
+                  </>
+                )}
+              </p>
+              {kids && (
+                <div id="characters" className="mt-5 scroll-mt-20 border-t border-border pt-4">
+                  <h4 className="text-sm font-medium text-foreground">Characters</h4>
+                  <p className="mt-0.5 mb-3 text-sm text-pretty text-muted-foreground">
+                    {automation.services.pictures
+                      ? "Describe each character and Mindra draws them, or upload your own picture. Their picture is used for every scene, so they look the same in every episode."
+                      : "Upload a picture of each character. It's used for every scene, so they look the same in every episode."}
+                  </p>
+                  <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {automation.characters.map((character) => (
+                      <CharacterCard key={character.id} automation={automation} character={character} />
+                    ))}
+                    <AddCharacter automation={automation} />
+                  </ul>
+                </div>
+              )}
+              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+                <CheckRow label="Captions on screen" checked={config.captions.on} onChange={(on) => set("captions", { on })} />
+                <CheckRow label="Vary the opening and visuals each episode" checked={config.content.vary} onChange={(vary) => set("content", { vary })} />
+              </div>
+              <p className="mt-4 text-sm text-muted-foreground">
+                Background music: <span className="font-medium text-foreground">{config.music.tracks.length ? `${config.music.tracks.length} track${config.music.tracks.length === 1 ? "" : "s"}` : "none yet"}</span>.{" "}
+                <Link to={`/automations/${automation.id}/settings?step=video`} className="font-medium text-primary hover:underline">
+                  Choose music, the logo and the caption style
+                </Link>
+              </p>
+            </Section>
+          </>
         ) : (
-          <Section title={automation.kind === "repurpose" ? "The clips to post" : "The videos to post"} hint="Choose them in More settings; each slot takes the next one.">
+          <Section id="topics" title={automation.kind === "repurpose" ? "The clips to post" : "The videos to post"} hint="Choose them in More settings; each day on the schedule takes the next one.">
             <p className="text-sm text-muted-foreground tabular-nums">
               {queue} {automation.queue.what} ready.{" "}
               <Link to={`/automations/${automation.id}/settings?step=content`} className="font-medium text-primary hover:underline">
@@ -469,109 +828,48 @@ function SetupForm({ automation: saved }: { automation: AutomationDetail }) {
           </Section>
         )}
 
-        {kids && (
-          <Section
-            id="characters"
-            title="Characters"
-            hint={
-              automation.services.pictures
-                ? "Describe each character and Mindra draws them. Their picture is used for every scene, so they look the same in every episode."
-                : "Each character keeps the same look and voice in every episode."
-            }
-          >
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {automation.characters.map((character) => (
-                <CharacterCard key={character.id} automation={automation} character={character} />
-              ))}
-              <AddCharacter automation={automation} />
-            </ul>
-          </Section>
-        )}
+        <Section id="editing" title={create ? "6. Editing" : "Approving"} hint="Nothing goes out until you've seen it, unless you choose otherwise.">
+          <p className="mb-2 text-sm font-medium text-foreground">When should Mindra wait for you?</p>
+          <div className="space-y-3">
+            {(Object.keys(REVIEW_MODES) as Exclude<ReviewMode, "drafts">[]).map((mode, index) => (
+              <ChoiceCard
+                key={mode}
+                name="review"
+                value={mode}
+                current={automation.review_mode}
+                onChange={(value) => save({ review_mode: value as Exclude<ReviewMode, "drafts"> })}
+                title={REVIEW_MODES[mode].label}
+                detail={REVIEW_MODES[mode].detail || undefined}
+                badge={index === 0 ? "Recommended" : undefined}
+                disabled={mode === "auto" && !automation.can_post_automatically}
+              />
+            ))}
+          </div>
+          {create && (
+            <p className="mt-4 text-sm text-pretty text-muted-foreground">
+              When a video waits for you, you get a notification and an email. You can change its words or redraw a scene there, or open it in
+              Motion Studio to edit pictures, timing, text or music, then make it again with your changes before you approve it.
+            </p>
+          )}
+        </Section>
 
-        {create && (
-          <Section title="Look and voice">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Labelled label="Length">
-                {(id) => (
-                  <select id={id} value={config.content.minutes} onChange={(event) => set("content", { minutes: Number(event.target.value) })} className={inputClass}>
-                    {LENGTHS.map((minutes) => (
-                      <option key={minutes} value={minutes}>
-                        About {minutes} minute{minutes === 1 ? "" : "s"}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Labelled>
-              <Labelled label="Shape">
-                {(id) => (
-                  <select id={id} value={config.content.shape} onChange={(event) => set("content", { shape: event.target.value })} className={inputClass}>
-                    <option value="16:9">Landscape 16:9</option>
-                    <option value="9:16">Vertical 9:16</option>
-                  </select>
-                )}
-              </Labelled>
-              <Labelled label="Pictures">
-                {(id) => (
-                  <select id={id} value={config.visuals.source} onChange={(event) => set("visuals", { source: event.target.value })} className={inputClass}>
-                    {(Object.keys(VISUAL_SOURCES) as VisualSource[]).map((source) => (
-                      <option key={source} value={source}>
-                        {VISUAL_SOURCES[source].label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Labelled>
+        <Section id="details" title={create ? "7. Title, description and thumbnail" : "Title and caption"}>
+          <p className="text-sm text-pretty text-muted-foreground">
+            For every video Mindra writes a title, a description ending with hashtags, search tags and a TikTok caption, from the script. You can change
+            them when you approve the video.
+          </p>
+          {create && (
+            <div className="mt-4 space-y-2">
+              <CheckRow label="Make a custom thumbnail: a frame of the video, with your logo" checked={config.thumbnail.on} onChange={(on) => set("thumbnail", { on })} />
+              <CheckRow label="Put the title on the thumbnail" checked={config.thumbnail.title} disabled={!config.thumbnail.on} onChange={(title) => set("thumbnail", { title })} />
+              <p className="text-xs text-pretty text-muted-foreground">
+                For landscape videos. YouTube takes custom thumbnails only from verified channels, and none for Shorts: it picks a frame itself.
+              </p>
             </div>
-            <p className="mt-1.5 text-xs text-pretty text-muted-foreground">{VISUAL_SOURCES[config.visuals.source].detail}</p>
-            {config.visuals.source !== "library" && (
-              <div className="mt-4 max-w-xs">
-                <Labelled label="Art style">
-                  {(id) => (
-                    <select id={id} value={config.content.art_style} onChange={(event) => set("content", { art_style: event.target.value })} className={inputClass}>
-                      {Object.entries(ART_STYLES).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Labelled>
-              </div>
-            )}
-            <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-              <CheckRow label="Captions on screen" checked={config.captions.on} onChange={(on) => set("captions", { on })} />
-              <CheckRow label="Vary the opening and visuals each episode" checked={config.content.vary} onChange={(vary) => set("content", { vary })} />
-            </div>
-            <dl className="mt-4 space-y-1.5 text-sm">
-              <div className="flex flex-wrap gap-x-2">
-                <dt className="text-muted-foreground">Background music:</dt>
-                <dd className="font-medium text-foreground">{config.music.tracks.length ? `${config.music.tracks.length} track${config.music.tracks.length === 1 ? "" : "s"}` : "None"}</dd>
-                <Link to={`/automations/${automation.id}/settings?step=video`} className="font-medium text-primary hover:underline">
-                  Change
-                </Link>
-              </div>
-              <div className="flex flex-wrap gap-x-2">
-                <dt className="text-muted-foreground">Voice:</dt>
-                <dd className="font-medium text-foreground">{voicePicked || "Not chosen yet"}</dd>
-                {automation.services.voice ? (
-                  <button type="button" onClick={() => setShowVoice((value) => !value)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-                    {showVoice ? "Hide voices" : "Change"}
-                    <ChevronDown aria-hidden="true" className={cn("size-3.5 transition-transform", showVoice && "rotate-180")} />
-                  </button>
-                ) : (
-                  <span className="text-muted-foreground">(voices aren&apos;t set up on Mindra yet)</span>
-                )}
-              </div>
-            </dl>
-            {showVoice && (
-              <div className="mt-3">
-                <VoicePicker value={config.voice.voice_id} onChange={(voice) => set("voice", { voice_id: voice.id, voice_name: voice.name })} />
-              </div>
-            )}
-          </Section>
-        )}
+          )}
+        </Section>
 
-        <Section title="Schedule">
+        <Section id="schedule" title={create ? "8. Upload schedule" : "Schedule"} hint="The days and time videos go out, and where.">
           <p className="mb-2 text-sm font-medium text-foreground">Days</p>
           <div role="group" aria-label="Days" className="flex flex-wrap gap-2">
             {WEEKDAYS.map((label, day) => {
@@ -614,25 +912,6 @@ function SetupForm({ automation: saved }: { automation: AutomationDetail }) {
               Change the time zone, start or end date
             </Link>
           </p>
-        </Section>
-
-        <Section title="Review and posting">
-          <p className="mb-2 text-sm font-medium text-foreground">When should Mindra wait for you?</p>
-          <div className="space-y-3">
-            {(Object.keys(REVIEW_MODES) as Exclude<ReviewMode, "drafts">[]).map((mode, index) => (
-              <ChoiceCard
-                key={mode}
-                name="review"
-                value={mode}
-                current={automation.review_mode}
-                onChange={(value) => save({ review_mode: value as Exclude<ReviewMode, "drafts"> })}
-                title={REVIEW_MODES[mode].label}
-                detail={REVIEW_MODES[mode].detail || undefined}
-                badge={index === 0 ? "Recommended" : undefined}
-                disabled={mode === "auto" && !automation.can_post_automatically}
-              />
-            ))}
-          </div>
 
           <p className="mt-5 mb-2 text-sm font-medium text-foreground">Post to</p>
           <PlatformCards
@@ -654,7 +933,7 @@ function SetupForm({ automation: saved }: { automation: AutomationDetail }) {
           <div className="mt-4 space-y-3 rounded-lg bg-secondary/60 p-4">
             {kids && (
               <div>
-                <p className="text-sm font-medium text-foreground">Always on for this template</p>
+                <p className="text-sm font-medium text-foreground">Always on for this niche</p>
                 <p className="mt-1.5 flex gap-2 text-sm text-foreground">
                   <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-emerald-700" />
                   Marked “Made for kids” on YouTube, as YouTube requires for videos made for children. Comments are turned off by YouTube for these videos.
@@ -670,8 +949,12 @@ function SetupForm({ automation: saved }: { automation: AutomationDetail }) {
           </div>
         </Section>
 
+        <Section id="results" title={create ? "9. Results" : "Results"} hint="How each video does on YouTube and TikTok. Make more of what works: More like this adds topics that follow on from a video.">
+          <VideoResults automationId={automation.id} limit={5} />
+        </Section>
+
         <p className="text-sm text-muted-foreground">
-          Music, the logo and colours, captions&apos; style, the thumbnail, pronunciations and the writer&apos;s rules are in{" "}
+          Music, the logo and colours, captions&apos; style, pronunciations and the writer&apos;s rules are in{" "}
           <Link to={`/automations/${automation.id}/settings`} className="font-medium text-primary hover:underline">
             More settings
           </Link>
@@ -712,12 +995,29 @@ function SetupForm({ automation: saved }: { automation: AutomationDetail }) {
             </div>
           )}
           <div className="mt-4 space-y-2">
+            {working && (
+              <div role="status" className="rounded-lg border border-border bg-background p-3 text-sm text-pretty">
+                <p className="flex items-center gap-2 font-medium text-foreground">
+                  <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin text-primary" />
+                  {working.trigger === "test" ? "A sample is being made" : "A video is being made"}
+                </p>
+                <p className="mt-0.5 text-muted-foreground">
+                  {working.step_label ? `Working on: ${working.step_label}. ` : ""}It takes a few minutes.
+                </p>
+                <Link
+                  to={`/automations/runs/${working.id}`}
+                  className="mt-1 inline-block rounded font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  See how it's going
+                </Link>
+              </div>
+            )}
             <ProblemList problems={automation.problems} />
             {(action.error || start.error) && <ErrorNote>{errorText(action.error || start.error)}</ErrorNote>}
             {create && (
               <button
                 type="button"
-                disabled={start.isPending || automation.test_problems.length > 0}
+                disabled={start.isPending || Boolean(working) || automation.test_problems.length > 0}
                 onClick={() => start.mutate({ kind: "test", length: "short" }, { onSuccess: (run) => navigate(`/automations/runs/${run.id}`) })}
                 className={buttonStyles({ variant: "secondary", className: "w-full bg-primary/10 text-primary hover:bg-primary/15" })}
               >
@@ -771,8 +1071,9 @@ export default function AutomationSetup() {
           </Link>
           <h2 className="text-lg font-semibold text-foreground">{automation.data?.status === "draft" ? "New automation" : "Edit automation"}{automation.data ? ` · ${automation.data.name}` : ""}</h2>
         </div>
-        <Stepper steps={SETUP_STEPS} current={1} done={[0]} />
+        {automation.data && <DeleteAutomation automation={automation.data} then="/automations" label />}
       </div>
+      {automation.data?.kind === "create" && <NineSteps links />}
       {automation.isPending ? (
         <div aria-busy="true" className="h-96 animate-pulse rounded-xl border border-border bg-card" />
       ) : automation.isError ? (

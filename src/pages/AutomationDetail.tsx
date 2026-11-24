@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, CircleAlert, Copy, LoaderCircle, Pause, Pencil, Play, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, CircleAlert, Copy, LoaderCircle, Pause, Pencil, Play, Sparkles } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router";
+import DeleteAutomation from "../components/automations/DeleteAutomation";
 import Timeline from "../components/automations/Timeline";
+import VideoResults from "../components/automations/VideoResults";
 import { ErrorNote, Panel, PlatformMarks, RunRow, StatTile, StatusPill } from "../components/automations/parts";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 import { buttonStyles } from "../components/ui/button";
@@ -18,7 +20,6 @@ import {
   useAutomation,
   useAutomationAction,
   useAutomationsEnabled,
-  useDeleteAutomation,
   useRun,
   useStartRun,
   type AutomationDetail as Detail,
@@ -168,14 +169,13 @@ export default function AutomationDetail() {
   const automation = useAutomation(automationId);
   const action = useAutomationAction(automationId);
   const start = useStartRun(automationId);
-  const remove = useDeleteAutomation();
   const latest = useRun(automation.data?.runs[0]?.id);
   const [filter, setFilter] = useState("all");
   const { hash } = useLocation();
   const loaded = Boolean(automation.data);
   // "History" on the Automations page links here; the section is only there once the automation has loaded.
   useEffect(() => {
-    if (loaded && hash === "#history") document.getElementById("history")?.scrollIntoView({ block: "start" });
+    if (loaded && (hash === "#history" || hash === "#results")) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
   }, [loaded, hash]);
 
   if (!enabled) return <Navigate to="/dashboard" replace />;
@@ -195,7 +195,7 @@ export default function AutomationDetail() {
   const data = automation.data;
   const status = AUTOMATION_STATUS[data.status];
   const working = data.runs.some((run) => run.status === "queued" || run.status === "working");
-  const problem = errorText(action.error || start.error || remove.error);
+  const problem = errorText(action.error || start.error);
   const shown = FILTERS.find((item) => item.id === filter) ?? FILTERS[0];
   const runs = shown.statuses.length ? data.runs.filter((run) => shown.statuses.includes(run.status)) : data.runs;
   const goTo = (run: { id: string }) => navigate(`/automations/runs/${run.id}`);
@@ -349,6 +349,20 @@ export default function AutomationDetail() {
         </div>
       </div>
 
+      <section id="results" aria-labelledby="results-title" className="scroll-mt-20 space-y-3">
+        <div>
+          <h3 id="results-title" className="text-lg font-semibold text-foreground">
+            How the videos are doing
+          </h3>
+          <p className="text-sm text-pretty text-muted-foreground">
+            Each video&apos;s numbers as Mindra last read them on YouTube and TikTok. Make more of what works: More like this adds topics that follow on from a video.
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-card px-4 py-1">
+          <VideoResults automationId={automationId} />
+        </div>
+      </section>
+
       <section aria-labelledby="history" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 id="history" className="text-lg font-semibold text-foreground">
@@ -389,18 +403,7 @@ export default function AutomationDetail() {
           <Copy aria-hidden="true" className="size-4" />
           Duplicate
         </button>
-        <ConfirmDialog
-          trigger={
-            <button type="button" className={buttonStyles({ variant: "ghost", size: "sm", className: "text-red-700 hover:text-red-800" })}>
-              <Trash2 aria-hidden="true" className="size-4" />
-              Delete
-            </button>
-          }
-          title={`Delete ${data.name}?`}
-          description="No more videos will be made. Videos it already made stay in Motion Studio and the Content Library, and posts already scheduled still go out."
-          confirmLabel="Delete automation"
-          onConfirm={() => remove.mutate(data.id, { onSuccess: () => navigate("/automations") })}
-        />
+        <DeleteAutomation automation={data} then="/automations" label />
       </div>
     </div>
   );

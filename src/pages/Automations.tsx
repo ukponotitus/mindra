@@ -1,7 +1,9 @@
 import { Clock, Pause, Pencil, Play, Plus } from "lucide-react";
 import { Link, Navigate } from "react-router";
+import DeleteAutomation from "../components/automations/DeleteAutomation";
+import NineSteps from "../components/automations/NineSteps";
 import { ErrorNote } from "../components/automations/parts";
-import { ProgressBar, Tag, TEMPLATE_ICONS, Thumb } from "../components/automations/widgets";
+import { ProgressBar, Tag, Thumb } from "../components/automations/widgets";
 import { buttonStyles } from "../components/ui/button";
 import { ApiError } from "../lib/api";
 import {
@@ -93,9 +95,12 @@ function AutomationCard({ automation, presetName }: { automation: Automation; pr
             {missing ? ` · Still needed: ${missing}` : ""}
           </p>
         </div>
-        <Link to={`/automations/${automation.id}/setup`} className={buttonStyles({ variant: "secondary" })}>
-          Finish setting up
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link to={`/automations/${automation.id}/setup`} className={buttonStyles({ variant: "secondary" })}>
+            Finish setting up
+          </Link>
+          <DeleteAutomation automation={automation} />
+        </div>
       </li>
     );
   }
@@ -130,6 +135,7 @@ function AutomationCard({ automation, presetName }: { automation: Automation; pr
             {automation.status === "active" ? <Pause aria-hidden="true" className="size-4" /> : <Play aria-hidden="true" className="size-4" />}
             {automation.status === "active" ? "Pause" : "Resume"}
           </button>
+          <DeleteAutomation automation={automation} />
         </div>
       </div>
 
@@ -172,39 +178,54 @@ function AutomationCard({ automation, presetName }: { automation: Automation; pr
   );
 }
 
-/** The template gallery shown instead of the list when nothing has been set up: no zeroed numbers. */
+/** Shown instead of the list when nothing has been set up (no zeroed numbers): what an automation does, as the nine
+ * steps of running a faceless channel, and the niches to start from. */
 function EmptyGallery() {
   const presets = usePresets();
-  const templates = (presets.data ?? []).filter((preset) => !preset.hidden);
+  const offered = (presets.data ?? []).filter((preset) => !preset.hidden);
+  const niches = offered.filter((preset) => preset.kind === "create");
+  const own = offered.filter((preset) => preset.kind !== "create");
   return (
-    <section className="rounded-xl border border-dashed border-border bg-card p-6">
-      <h3 className="font-semibold text-foreground">Choose what Mindra should make</h3>
-      <p className="mt-1 text-sm text-pretty text-muted-foreground">Every template runs the same steps. You can change the look, voice and schedule next.</p>
+    <section className="space-y-4 rounded-xl border border-dashed border-border bg-card p-6">
+      <div>
+        <h3 className="font-semibold text-foreground">Run a faceless channel with Mindra</h3>
+        <p className="mt-1 max-w-3xl text-sm text-pretty text-muted-foreground">
+          Pick a niche, and for each day on your schedule Mindra finds the topic, writes the script, records the voiceover, makes the visuals,
+          writes the title and thumbnail, and posts it to YouTube or TikTok. You approve each video, and see how they do.
+        </p>
+      </div>
+      <NineSteps />
       {presets.isPending ? (
-        <div aria-busy="true" className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((item) => (
+        <div aria-busy="true" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => (
             <div key={item} className="h-24 animate-pulse rounded-lg border border-border" />
           ))}
         </div>
       ) : (
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {templates.map((template) => {
-            const Icon = TEMPLATE_ICONS[template.id] ?? Plus;
-            return (
-              <li key={template.id}>
-                <Link to={`/automations/new?template=${template.id}`} className="flex h-full gap-3 rounded-lg border border-border p-4 transition-colors hover:border-primary/40">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-foreground">{template.name}</span>
-                    <span className="mt-0.5 block text-xs text-pretty text-muted-foreground">{template.description}</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Niches">
+          {niches.map((template) => (
+            <li key={template.id}>
+              <Link to={`/automations/new?template=${template.id}`} className="block h-full rounded-lg border border-border p-4 transition-colors hover:border-primary/40">
+                <span className="block text-sm font-semibold text-foreground">{template.name}</span>
+                <span className="mt-0.5 block text-xs text-pretty text-muted-foreground">{template.description}</span>
+              </Link>
+            </li>
+          ))}
         </ul>
+      )}
+      {own.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Already have videos?{" "}
+          {own.map((template, index) => (
+            <span key={template.id}>
+              {index > 0 && " or "}
+              <Link to={`/automations/new?template=${template.id}`} className="font-medium text-primary hover:underline">
+                {template.name.charAt(0).toLowerCase() + template.name.slice(1)}
+              </Link>
+            </span>
+          ))}
+          .
+        </p>
       )}
     </section>
   );

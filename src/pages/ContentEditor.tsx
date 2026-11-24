@@ -11,6 +11,7 @@ import SuggestionsPanel from "../components/content/SuggestionsPanel";
 import TranslatePost from "../components/content/TranslatePost";
 import { ClipStrip, PostPhotos } from "../components/content/ContentCard";
 import ShareButton from "../components/content/ShareButton";
+import VerticalVersion from "../components/content/VerticalVersion";
 import ConfirmDialog from "../components/ui/ConfirmDialog";
 import { buttonStyles } from "../components/ui/button";
 import { clipFrame } from "../lib/clips";
@@ -30,7 +31,7 @@ import { formatDate } from "../lib/format";
 import { postPhotoFiles } from "../lib/photos";
 import { postOrigin } from "../lib/plans";
 import { isPicturePost, platformInfo } from "../lib/projects";
-import type { ClipSummary } from "../lib/types";
+import type { ClipSummary, ContentPiece } from "../lib/types";
 import { recordUse } from "../lib/usage";
 
 const toolButton = buttonStyles({ variant: "secondary", size: "sm", className: "h-9" });
@@ -66,7 +67,7 @@ function EditorSkeleton() {
 /** Edit one post, with AI help to shorten, lengthen, rephrase or change its tone. */
 /** The clip this post is the caption for: watch and download it next to the text, or take it off the post (the clip
  * stays in its project; the post becomes a text post that can take photos or a video of its own). */
-function PostClip({ clip, project, pieceId, text, title }: { clip: ClipSummary; project: string; pieceId: string; text: string; title: string }) {
+function PostClip({ piece, clip, project, pieceId, text, title }: { piece: ContentPiece; clip: ClipSummary; project: string; pieceId: string; text: string; title: string }) {
   const made = clip.status === "ready" && clip.video_url && !clip.is_stale;
   const setMedia = useSetPostMedia();
   return (
@@ -105,6 +106,7 @@ function PostClip({ clip, project, pieceId, text, title }: { clip: ClipSummary; 
         />
       )}
       <ClipStrip clip={clip} project={project} />
+      <VerticalVersion piece={piece} />
       {made && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <ShareButton clipId={clip.id} downloadUrl={clip.download_url} text={text} title={title || clip.title} variant="primary" size="md" />
@@ -415,7 +417,7 @@ export default function ContentEditor() {
           {/* A post with no media of its own kind (a plan's note, a recording's text post) gets photos or a video here;
               a clip's post and a photo or flyer post show theirs. */}
           {ownMedia && <PostMedia piece={piece} text={body} />}
-          {!ownMedia && piece.clip && <PostClip clip={piece.clip} project={piece.project} pieceId={piece.id} text={body} title={piece.title} />}
+          {!ownMedia && piece.clip && <PostClip piece={piece} clip={piece.clip} project={piece.project} pieceId={piece.id} text={body} title={piece.title} />}
           {!ownMedia && piece.photos.length > 0 && (
             <section aria-labelledby="post-photos" className="rounded-xl border border-border bg-card p-5">
               <h3 id="post-photos" className="mb-3 text-sm font-semibold text-foreground">

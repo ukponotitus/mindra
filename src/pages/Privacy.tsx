@@ -329,6 +329,7 @@ export default function PrivacyPage() {
           ["Deepgram", "Transcription", "The audio of your recordings", "United States"],
           ["ElevenLabs", "Voice-overs in Automations, if you use them", "The script", "United States"],
           ["Jamendo", "Music search and previews", "Your searches; listeners’ IP address", "Luxembourg"],
+          ["Pixabay (or Pexels)", "Stock footage in Automations, if you choose it", "A few search words for each scene of the script", "Germany"],
           ["Meta", "Measuring Mindra’s own ads on Facebook and Instagram, only if you agree at sign-up", "That you signed up, and your first payment’s amount; your email address hashed, the ad’s click number, the pixel’s browser number, and for the sign-up your IP address and browser", "United States and Ireland"],
           ["LinkedIn and TikTok, and Meta and X once available", "Sign-in and publishing", "The posts you publish, with their photos or video", "United States, or as each platform states"],
           ["Paystack", "Payments", "Your email address, the plan, amount, a reference and your workspace’s number", "Nigeria"],

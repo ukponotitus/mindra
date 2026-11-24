@@ -63,11 +63,15 @@ function Scenes({ run }: { run: RunDetail }) {
   const ids = useId();
   if (!run.scenes.length) return null;
   const scene = run.scenes.find((item) => item.id === chosen) ?? null;
+  // Stock footage: another clip is found for the scene, rather than its picture drawn again.
+  const footage = run.visual_source === "stock";
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold text-foreground">Scenes</h3>
-        <p className="text-sm text-muted-foreground tabular-nums">Choose a scene to draw its picture again · about {run.redo_credits} credits each</p>
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {footage ? "Choose a scene to find another clip for it" : "Choose a scene to draw its picture again"} · about {run.redo_credits} credit{run.redo_credits === 1 ? "" : "s"} each
+        </p>
       </div>
       <ol className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" aria-label="Scenes">
         {run.scenes.map((item) => (
@@ -104,18 +108,38 @@ function Scenes({ run }: { run: RunDetail }) {
           {scene.picture_url ? <img src={scene.picture_url} alt={`Scene ${scene.position + 1}'s picture`} className="w-full rounded-lg object-cover" /> : <span aria-hidden="true" className="block h-28 rounded-lg bg-secondary" />}
           <div className="min-w-0 space-y-3">
             <p className="text-sm text-pretty text-foreground">{scene.script}</p>
-            {scene.visual_prompt && <p className="text-xs text-pretty text-muted-foreground">The picture: {scene.visual_prompt}</p>}
+            {scene.visual_prompt && (
+              <p className="text-xs text-pretty text-muted-foreground">
+                {footage ? "Searched for" : "The picture"}: {scene.visual_prompt}
+              </p>
+            )}
+            {scene.credit && (
+              <p className="text-xs text-pretty text-muted-foreground">
+                Clip by{" "}
+                <a href={scene.credit.url} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
+                  {scene.credit.text}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </p>
+            )}
             <div>
               <label htmlFor={`${ids}-note`} className="mb-1 block text-sm font-medium text-foreground">
-                What should change? (optional)
+                {footage ? "What should it show? (optional)" : "What should change? (optional)"}
               </label>
-              <input id={`${ids}-note`} value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} placeholder="e.g. Make it daytime, with the ball in front" className={inputClass} />
+              <input
+                id={`${ids}-note`}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                maxLength={500}
+                placeholder={footage ? "e.g. A busy market at sunset" : "e.g. Make it daytime, with the ball in front"}
+                className={inputClass}
+              />
             </div>
             {redo.error && <ErrorNote>{redo.error instanceof ApiError ? redo.error.message : "Mindra couldn't start drawing it. Try again."}</ErrorNote>}
             <div className="flex flex-wrap items-center gap-3">
               <button type="submit" disabled={redo.isPending} className={buttonStyles({ variant: "secondary", size: "sm" })}>
                 {redo.isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-                Draw this scene again
+                {footage ? "Find another clip" : "Draw this scene again"}
               </button>
               <p className="text-xs text-pretty text-muted-foreground">The other scenes stay as they are. The video is made again and comes back here for your approval.</p>
             </div>
