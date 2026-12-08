@@ -12,6 +12,7 @@ import GoogleSignIn from "./pages/GoogleSignIn";
 import DataDeletionPage from "./pages/DataDeletion";
 import LandingPage from "./pages/Landing";
 import PrivacyPage from "./pages/Privacy";
+import SolutionPage from "./pages/Solution";
 import TermsPage from "./pages/Terms";
 
 // The signed-in pages load when they're first opened, so a phone downloads the landing page and sign-in first, not the
@@ -107,6 +108,10 @@ export default function App() {
             <Suspense fallback={null}>
               <Routes>
                 <Route path="/" element={<LandingPage />} />
+                <Route path="/churches" element={<SolutionPage slug="churches" />} />
+                <Route path="/businesses" element={<SolutionPage slug="businesses" />} />
+                <Route path="/creators" element={<SolutionPage slug="creators" />} />
+                <Route path="/agencies" element={<SolutionPage slug="agencies" />} />
                 <Route path="/login" element={<AuthPage key="login" mode="login" />} />
                 <Route path="/login/google" element={<GoogleSignIn />} />
                 <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />

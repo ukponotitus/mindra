@@ -25,6 +25,9 @@ export type PricingPlan = {
   hours_per_month: number | null;
   max_recording_minutes: number | null;
   connected_accounts: number | null;
+  accounts_per_platform?: number | null;
+  /** False on Free: one-time starter credits that don't reset each month. */
+  resets_monthly?: boolean;
   clips_per_recording: number | null;
   watermark: boolean;
   /** What's counted each month (billing/usage.py); null: as many as wanted. */
@@ -99,8 +102,8 @@ export type BillingOverview = PlanList & {
   usage: {
     hours_used: number;
     hours_limit: number | null;
-    /** The first day of next month (YYYY-MM-DD), when the hours start again. */
-    resets_on: string;
+    /** The first day of next month (YYYY-MM-DD), when allowances reset; null for one-time starter plans. */
+    resets_on: string | null;
     connected_accounts: number;
     connected_accounts_limit: number | null;
     /** This month's counts; a null limit is as many as wanted. Deleting something doesn't give it back. */
@@ -175,11 +178,23 @@ export function chargedAs(amount: number, currency: Currency, list: Pick<PlanLis
   return money(amount, currency);
 }
 
-/** "30 recording minutes a month", "5 recording hours a month". */
-export function recordingAllowance(hours: number | null): string {
+/** "30 recording minutes a month", "30 starter recording minutes", "3 recording hours a month". */
+export function recordingAllowance(hours: number | null, resetsMonthly = true): string {
   if (hours == null) return "Recordings without a monthly limit";
-  if (hours < 1) return `${Math.round(hours * 60)} recording minutes a month`;
-  return `${hours.toLocaleString(undefined, { maximumFractionDigits: 2 })} recording hour${hours === 1 ? "" : "s"} a month`;
+  const period = resetsMonthly ? " a month" : " (one-time starter)";
+  if (hours < 1) return `${Math.round(hours * 60)} recording minutes${period}`;
+  return `${hours.toLocaleString(undefined, { maximumFractionDigits: 2 })} recording hour${hours === 1 ? "" : "s"}${period}`;
+}
+
+/** "45 posts/month · ₦333/post" or "45 posts/month · $0.27/post", or "" for Free. */
+export function pricePerPost(plan: PricingPlan, currency: Currency, yearly = false): string {
+  const monthly = planPrice(plan, currency, "monthly");
+  const posts = plan.posts_per_month;
+  if (!monthly || !posts) return "";
+  const effective = yearly ? (monthly * 10) / 12 : monthly;
+  const per = effective / posts;
+  const formatted = currency === "NGN" ? `₦${Math.round(per).toLocaleString("en-NG")}` : `$${per.toFixed(2)}`;
+  return `${posts.toLocaleString()} posts/month · ${formatted}/post`;
 }
 
 /** The pricing cards' plans as the API lists them, so the landing page shows them at once (and if the API can't be
@@ -192,13 +207,15 @@ export const BUILT_IN_PLANS: PricingPlan[] = [
     hours_per_month: 0.5,
     max_recording_minutes: 30,
     connected_accounts: 1,
+    accounts_per_platform: 1,
+    resets_monthly: false,
     clips_per_recording: 2,
     watermark: true,
     posts_per_month: 6,
     clips_per_month: 2,
     picture_projects_per_month: 2,
     ai_images_per_month: 2,
-    tagline: "Explore AI content creation",
+    tagline: "Try Mindra with one-time starter credits",
     features: [
       { text: "6 AI-generated posts", soon: false, included: true },
       { text: "2 watermarked video clips", soon: false, included: true },
@@ -214,23 +231,25 @@ export const BUILT_IN_PLANS: PricingPlan[] = [
   {
     id: "creator",
     name: "Creator",
-    prices: { USD: { monthly: 9, yearly: 90 }, NGN: { monthly: 10000, yearly: 100000 } },
-    hours_per_month: 5,
+    prices: { USD: { monthly: 12, yearly: 120 }, NGN: { monthly: 15000, yearly: 150000 } },
+    hours_per_month: 3,
     max_recording_minutes: 120,
     connected_accounts: 3,
+    accounts_per_platform: 1,
+    resets_monthly: true,
     clips_per_recording: null,
     watermark: false,
-    posts_per_month: 100,
-    clips_per_month: 15,
-    picture_projects_per_month: 25,
-    ai_images_per_month: 20,
+    posts_per_month: 45,
+    clips_per_month: 10,
+    picture_projects_per_month: 15,
+    ai_images_per_month: 15,
     tagline: "Create and publish consistently",
     features: [
-      { text: "100 AI-generated posts", soon: false, included: true },
-      { text: "15 watermark-free clips", soon: false, included: true },
-      { text: "25 image or flyer projects", soon: false, included: true },
-      { text: "40 AI images", soon: false, included: true },
-      { text: "3 connected social accounts", soon: false, included: true },
+      { text: "45 AI-generated posts", soon: false, included: true },
+      { text: "10 watermark-free clips", soon: false, included: true },
+      { text: "15 image or flyer projects", soon: false, included: true },
+      { text: "15 AI images", soon: false, included: true },
+      { text: "3 connected accounts (up to 1 per platform)", soon: false, included: true },
       { text: "Automatic post publishing", soon: false, included: true },
       { text: "Content calendar and scheduling", soon: false, included: true },
       { text: "1 brand profile", soon: false, included: true },
@@ -240,23 +259,25 @@ export const BUILT_IN_PLANS: PricingPlan[] = [
   {
     id: "pro",
     name: "Pro",
-    prices: { USD: { monthly: 29, yearly: 290 }, NGN: { monthly: 32000, yearly: 320000 } },
-    hours_per_month: 15,
+    prices: { USD: { monthly: 29, yearly: 290 }, NGN: { monthly: 35000, yearly: 350000 } },
+    hours_per_month: 10,
     max_recording_minutes: 180,
     connected_accounts: 10,
+    accounts_per_platform: 2,
+    resets_monthly: true,
     clips_per_recording: null,
     watermark: false,
-    posts_per_month: 300,
-    clips_per_month: 50,
-    picture_projects_per_month: 100,
-    ai_images_per_month: 100,
+    posts_per_month: 150,
+    clips_per_month: 35,
+    picture_projects_per_month: 60,
+    ai_images_per_month: 60,
     tagline: "Automate your content workflow",
     features: [
-      { text: "300 AI-generated posts", soon: false, included: true },
-      { text: "50 watermark-free clips", soon: false, included: true },
-      { text: "100 image or flyer projects", soon: false, included: true },
-      { text: "150 AI images", soon: false, included: true },
-      { text: "10 connected social accounts", soon: false, included: true },
+      { text: "150 AI-generated posts", soon: false, included: true },
+      { text: "35 watermark-free clips", soon: false, included: true },
+      { text: "60 image or flyer projects", soon: false, included: true },
+      { text: "60 AI images", soon: false, included: true },
+      { text: "10 connected accounts (up to 2 per platform)", soon: false, included: true },
       { text: "Automatic multi-platform publishing", soon: false, included: true },
       { text: "Content plans", soon: false, included: true },
       { text: "Recurring content scheduling", soon: true, included: true },
@@ -267,23 +288,25 @@ export const BUILT_IN_PLANS: PricingPlan[] = [
   {
     id: "teams",
     name: "Organisation",
-    prices: { USD: { monthly: 79, yearly: 790 }, NGN: { monthly: 78000, yearly: 780000 } },
-    hours_per_month: 30,
+    prices: { USD: { monthly: 79, yearly: 790 }, NGN: { monthly: 80000, yearly: 800000 } },
+    hours_per_month: 25,
     max_recording_minutes: 180,
     connected_accounts: 20,
+    accounts_per_platform: 5,
+    resets_monthly: true,
     clips_per_recording: null,
     watermark: false,
-    posts_per_month: 750,
-    clips_per_month: 100,
-    picture_projects_per_month: 200,
-    ai_images_per_month: 200,
+    posts_per_month: 400,
+    clips_per_month: 80,
+    picture_projects_per_month: 150,
+    ai_images_per_month: 150,
     tagline: "Manage content across your organisation",
     features: [
-      { text: "750 AI-generated posts", soon: false, included: true },
-      { text: "100 watermark-free clips", soon: false, included: true },
-      { text: "200 image or flyer projects", soon: false, included: true },
-      { text: "400 AI images", soon: false, included: true },
-      { text: "20 connected social accounts", soon: false, included: true },
+      { text: "400 AI-generated posts", soon: false, included: true },
+      { text: "80 watermark-free clips", soon: false, included: true },
+      { text: "150 image or flyer projects", soon: false, included: true },
+      { text: "150 AI images", soon: false, included: true },
+      { text: "20 connected accounts (up to 5 per platform)", soon: false, included: true },
       { text: "Automatic multi-platform publishing", soon: false, included: true },
       { text: "Multiple brand profiles", soon: true, included: true },
       { text: "Team roles and approval workflows", soon: true, included: true },
@@ -331,24 +354,41 @@ export function useSignupOffer(): { headline: string; short: string; detail: str
   const free = plans.plans.find((plan) => plan.id === "free");
   const lastDay = plans.in_beta ? offerLastDay(plans.beta_ends_on) : null;
   const posts = free?.posts_per_month;
+  const resets = free?.resets_monthly !== false;
   const more = [
     free?.clips_per_month ? `${free.clips_per_month} video clips` : "",
     free?.ai_images_per_month ? `${free.ai_images_per_month} AI images` : "",
   ].filter(Boolean);
-  const monthly = posts ? [`${posts} AI-written posts`, ...more].join(", ").replace(/, ([^,]*)$/, " and $1") : "";
+  const items = posts ? [`${posts} AI-written posts`, ...more].join(", ").replace(/, ([^,]*)$/, " and $1") : "";
   if (lastDay) {
     return {
       headline: `Sign up now: everything is free until ${lastDay}`,
       short: `Everything free until ${lastDay}`,
-      detail: posts ? `After that, ${posts} AI-written posts free every month. No card needed.` : "No card needed.",
-      form: monthly ? `After that you keep ${monthly} free every month. No card needed.` : "No card needed.",
+      detail: posts
+        ? resets
+          ? `After that, ${posts} AI-written posts free every month. No card needed.`
+          : `After that, try with ${posts} free starter AI posts, or pick a plan. No card needed.`
+        : "No card needed.",
+      form: items
+        ? resets
+          ? `After that you keep ${items} free every month. No card needed.`
+          : `After that you keep ${items} as starter credits. No card needed.`
+        : "No card needed.",
+    };
+  }
+  if (!resets) {
+    return {
+      headline: posts ? `Sign up free with ${posts} starter AI posts` : "Sign up free and start posting today",
+      short: posts ? `Start free with ${posts} AI posts` : "Free to start, no card needed",
+      detail: more.length ? `Includes ${more.join(" and ")} to try Mindra. No card needed.` : "No card needed.",
+      form: items ? `Starter credits included free: ${items}. No card needed.` : "No card needed.",
     };
   }
   return {
     headline: posts ? `Sign up free and get ${posts} AI-written posts every month` : "Sign up free and start posting today",
     short: posts ? `${posts} free AI-written posts every month` : "Free to start, no card needed",
     detail: more.length ? `Plus ${more.join(" and ")} a month. No card needed.` : "No card needed.",
-    form: monthly ? `Free every month: ${monthly}. No card needed.` : "No card needed.",
+    form: items ? `Free every month: ${items}. No card needed.` : "No card needed.",
   };
 }
 
@@ -357,17 +397,18 @@ function hoursText(value: number) {
   return `${value} hour${value === 1 ? "" : "s"}`;
 }
 
-/** "6 AI-written posts, 30 minutes of recordings and 2 clips a month, with Mindra's mark on clips". */
+/** "6 starter AI-written posts, 30 minutes of recordings and 2 clips, with Mindra's mark on clips". */
 export function freeAllowances(plan: PricingPlan | undefined): string {
-  if (!plan) return "smaller monthly allowances";
+  if (!plan) return "starter credits";
+  const resets = plan.resets_monthly !== false;
   const parts = [
-    plan.posts_per_month != null && `${plan.posts_per_month} AI-written posts`,
+    plan.posts_per_month != null && `${plan.posts_per_month} ${resets ? "AI-written posts" : "starter AI-written posts"}`,
     plan.hours_per_month != null && `${hoursText(plan.hours_per_month)} of recordings`,
     plan.clips_per_month != null && `${plan.clips_per_month} clips`,
   ].filter(Boolean) as string[];
-  if (!parts.length) return "smaller monthly allowances";
+  if (!parts.length) return resets ? "smaller monthly allowances" : "starter credits";
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
-  return `${list} a month${plan.watermark ? ", with Mindra's mark on clips" : ""}`;
+  return `${list}${resets ? " a month" : " (one-time)"}${plan.watermark ? ", with Mindra's mark on clips" : ""}`;
 }
 
 /** "your first week" or "your first 10 days": how long a new account has Full access after the launch offer. */

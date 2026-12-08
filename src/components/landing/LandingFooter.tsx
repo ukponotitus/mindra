@@ -1,10 +1,19 @@
 import { Link } from "react-router";
 import { COMPANY_ADDRESS, COMPANY_NAME, COMPANY_NUMBER, CONTACT_EMAIL } from "../../lib/legal";
+import { WHATSAPP_DISPLAY, whatsappUrl } from "./contact";
 import Logo from "./Logo";
 import { useCtaLinks } from "./useCtaLinks";
 
 // The section links lead back to the landing page, so they also work from the privacy, terms and data deletion pages.
 const home = import.meta.env.BASE_URL;
+
+const SOCIAL_LINKS = [
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/146879496/" },
+  { label: "YouTube", href: "https://www.youtube.com/@MindraOfficial-t5v" },
+  { label: "TikTok", href: "https://www.tiktok.com/@mindraofficial1" },
+  { label: "Instagram", href: "https://www.instagram.com/mindraofficial/" },
+  { label: "X", href: "https://x.com/MindraOfficials" },
+];
 
 export default function LandingFooter() {
   const { signedIn, startTo, loginTo } = useCtaLinks();
@@ -13,16 +22,19 @@ export default function LandingFooter() {
       title: "Product",
       links: [
         { label: "How it works", href: `${home}#how` },
-        { label: "Who it's for", href: `${home}#who` },
         { label: "Features", href: `${home}#features` },
         { label: "What's live", href: `${home}#roadmap` },
+        { label: "Pricing", href: `${home}#pricing` },
+        { label: "FAQ", href: `${home}#faq` },
       ],
     },
     {
-      title: "Plans",
+      title: "Solutions",
       links: [
-        { label: "Pricing", href: `${home}#pricing` },
-        { label: "FAQ", href: `${home}#faq` },
+        { label: "For churches", to: "/churches" },
+        { label: "For businesses", to: "/businesses" },
+        { label: "For creators", to: "/creators" },
+        { label: "For agencies", to: "/agencies" },
       ],
     },
     {
@@ -33,6 +45,13 @@ export default function LandingFooter() {
             { label: "Start free", to: startTo },
             { label: "Log in", to: loginTo },
           ],
+    },
+    {
+      title: "Support",
+      links: [
+        { label: "Chat on WhatsApp", href: whatsappUrl("Hi Mindra, I'd like help getting started with Mindra."), external: true },
+        { label: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
+      ],
     },
     {
       title: "Legal",
@@ -55,8 +74,21 @@ export default function LandingFooter() {
               <br />
               <span className="text-white/45">and publish.</span>
             </p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/55">
+              {SOCIAL_LINKS.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="transition-colors hover:text-white"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </div>
           </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-4 sm:gap-x-12 lg:gap-x-16">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-8 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-12">
             {columns.map((column) => (
               <div key={column.title}>
                 <p className="text-[15px] font-semibold">{column.title}</p>
@@ -64,11 +96,20 @@ export default function LandingFooter() {
                   {column.links.map((link) => (
                     <li key={link.label}>
                       {"to" in link ? (
-                        <Link to={link.to} className="text-[15px] text-white/60 transition-colors hover:text-white">
+                        <Link
+                          to={link.to}
+                          onClick={() => window.scrollTo({ top: 0, behavior: "instant" })}
+                          className="text-[15px] text-white/60 transition-colors hover:text-white"
+                        >
                           {link.label}
                         </Link>
                       ) : (
-                        <a href={link.href} className="text-[15px] text-white/60 transition-colors hover:text-white">
+                        <a
+                          href={link.href}
+                          target={"external" in link && link.external ? "_blank" : undefined}
+                          rel={"external" in link && link.external ? "noopener noreferrer" : undefined}
+                          className="text-[15px] text-white/60 transition-colors hover:text-white"
+                        >
                           {link.label}
                         </a>
                       )}
@@ -84,7 +125,7 @@ export default function LandingFooter() {
             © {new Date().getFullYear()} {COMPANY_NAME} ({COMPANY_NUMBER}). Mindra is a product of {COMPANY_NAME}.
           </span>
           <span>
-            {COMPANY_ADDRESS} · {CONTACT_EMAIL}
+            {COMPANY_ADDRESS} · {WHATSAPP_DISPLAY} · {CONTACT_EMAIL}
           </span>
         </div>
       </div>

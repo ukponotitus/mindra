@@ -24,7 +24,7 @@ const groups = [
       "Your own content plans turned into draft posts",
       "Campaigns with targets, and their results",
       "Content library and Planner, with one-tap sharing",
-      "Automatic posting to YouTube and LinkedIn",
+      "Automatic posting to YouTube, TikTok and LinkedIn",
       "Post results: YouTube views, likes and comments, and clicks on Mindra links",
       "Next month planned from what worked",
     ],
@@ -34,7 +34,7 @@ const groups = [
     tone: "building",
     icon: Hammer,
     items: [
-      "Automatic posting to Facebook, Instagram, TikTok and X: built, waiting on each platform's approval",
+      "Automatic posting to Facebook, Instagram and X: built, waiting on each platform's approval",
       "Paying for plans online, in dollars or naira: built, being tested",
     ],
   },

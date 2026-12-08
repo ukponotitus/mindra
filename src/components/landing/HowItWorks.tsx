@@ -30,7 +30,7 @@ const steps = [
   {
     icon: Send,
     title: "Plan and publish",
-    text: "Put posts on your content calendar and schedule them to publish through supported platforms. Where that isn't available yet, Mindra reminds you and you share in one tap.",
+    text: "Put posts on your content calendar. Mindra posts automatically to YouTube, TikTok and LinkedIn, and reminds you to share on Facebook, Instagram and WhatsApp in one tap.",
     soon: false,
   },
   {

@@ -4,7 +4,8 @@ import { Check, Minus, Tag } from "lucide-react";
 import { Link } from "react-router";
 import Reveal from "./Reveal";
 import SectionLabel from "./SectionLabel";
-import { CURRENCIES, defaultCurrency, firstDays, money, offerLastDay, planPrice, recordingAllowance, rememberCurrency, usePricingPlans, type Currency } from "../../lib/billing";
+import { CURRENCIES, defaultCurrency, firstDays, money, offerLastDay, planPrice, pricePerPost, recordingAllowance, rememberCurrency, usePricingPlans, type Currency } from "../../lib/billing";
+import { whatsappUrl } from "./contact";
 import { useCtaLinks } from "./useCtaLinks";
 
 // Prices in US dollars, or in naira for Nigeria (the browser's time zone or language chooses, with a switch); yearly
@@ -41,9 +42,9 @@ export default function Pricing() {
           <h2 className="mt-6 text-[2.6rem] leading-[1.02] font-medium text-balance text-white sm:text-6xl">
             Simple plans,
             <br />
-            <span className="text-white/40">priced by hours.</span>
+            <span className="text-white/40">built to grow with you.</span>
           </h2>
-          <p className="mt-5 text-lg text-white/50">Every plan comes with recording time, posts, clips and image or flyer projects each month.</p>
+          <p className="mt-5 text-lg text-white/50">Start free and upgrade as your content grows — with recording hours, posts, clips, graphics and AI credits included.</p>
         </Reveal>
 
         <Reveal className="mt-10 flex flex-col items-center gap-5">
@@ -108,6 +109,8 @@ export default function Pricing() {
           {plans.map((plan, i) => {
             const monthly = planPrice(plan, currency, "monthly");
             const price = yearly ? yearlyPerMonth(monthly) : monthly;
+            const perPost = pricePerPost(plan, currency, yearly);
+            const resets = plan.resets_monthly !== false;
             return (
               <Reveal key={plan.name} delay={i * 90}>
                 <div
@@ -138,12 +141,21 @@ export default function Pricing() {
                         {price.toLocaleString("en-NG")}
                       </motion.span>
                     </AnimatePresence>
-                    <span className="ml-1.5 text-sm text-white/40">/month</span>
+                    <span className="ml-1.5 text-sm text-white/40">{monthly > 0 ? "/month" : "starter"}</span>
                   </p>
-                  <p className="mt-1 h-4 text-xs text-white/40 tabular-nums">
-                    {monthly > 0 && yearly ? `${money(planPrice(plan, currency, "yearly"), currency)} paid once a year` : ""}
+                  <p className="mt-1 min-h-4 text-xs text-white/45 tabular-nums">
+                    {monthly > 0
+                      ? yearly
+                        ? `${money(planPrice(plan, currency, "yearly"), currency)} paid once a year`
+                        : "Billed monthly · cancel any time"
+                      : "One-time starter credits · no card"}
                   </p>
-                  <p className="mt-5 text-sm font-medium text-[#B4A9FF]">{recordingAllowance(plan.hours_per_month)}</p>
+                  {perPost ? (
+                    <p className="mt-3 text-xs font-medium text-[#5EEAD4] tabular-nums">{perPost}</p>
+                  ) : (
+                    <p className="mt-3 text-xs font-medium text-white/50">Upgrade once you use your starter credits</p>
+                  )}
+                  <p className="mt-4 text-sm font-medium text-[#B4A9FF]">{recordingAllowance(plan.hours_per_month, resets)}</p>
                   <ul className="mt-5 flex-1 space-y-3">
                     {plan.features.map(({ text, soon, included }) => {
                       const Icon = included ? Check : Minus;
@@ -176,10 +188,19 @@ export default function Pricing() {
           })}
         </div>
 
-        <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-white/35">
+        <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-white/45">
           {currency === "USD" ? "Prices in US dollars; in Nigeria, in naira." : "Prices in naira for Nigeria; in US dollars elsewhere."}
           {inBeta && (lastDay ? ` Every account has everything open, free, until ${lastDay}; the plans apply after that.` : " The plans apply after the launch offer.")}{" "}
-          Agency plans for teams running many brands are on the way.
+          Agency plans for multi-brand teams are on the way. Need custom Enterprise onboarding or a quick demo?{" "}
+          <a
+            href={whatsappUrl("Hi Mindra, I'd like to ask about plans or book a quick demo.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#B4A9FF] underline-offset-4 hover:underline"
+          >
+            Chat on WhatsApp
+          </a>
+          .
         </p>
       </div>
     </section>

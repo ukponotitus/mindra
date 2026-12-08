@@ -10,7 +10,21 @@ import { pixelBrowserId } from "./metaPixel";
 // mindra.online it goes to the Worker's /v, which adds the visitor's country and region; in development straight to
 // the API. It never waits and never shows an error.
 
-const PUBLIC_PAGES = new Set(["/", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/terms", "/data-deletion", "/unsubscribe"]);
+const PUBLIC_PAGES = new Set([
+  "/",
+  "/churches",
+  "/businesses",
+  "/creators",
+  "/agencies",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/privacy",
+  "/terms",
+  "/data-deletion",
+  "/unsubscribe",
+]);
 const APP_SENT = "mindra.visit.app";
 const CAMPAIGN = "mindra.visit.campaign";
 // The site that sent the person at the start of the visit ("-" for none), and Meta's ad click id from the address

@@ -77,8 +77,8 @@ for (const page of ordered) {
 
   let html = template;
   if (page.description) {
-    const title = `${heading} · Mindra`;
-    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`);
+    const title = `${page.title || heading} · Mindra`;
+    html = html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeAttribute(title)}</title>`);
     html = setMeta(html, "name", "description", page.description);
     html = setMeta(html, "property", "og:title", title);
     html = setMeta(html, "property", "og:description", page.description);

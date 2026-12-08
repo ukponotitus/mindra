@@ -7,9 +7,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
 import { Route, Routes, StaticRouter } from "react-router";
 import { AuthContext, type AuthContextValue } from "../src/auth/context";
+import { SOLUTION_LIST } from "../src/components/landing/solutions";
 import DataDeletionPage from "../src/pages/DataDeletion";
 import LandingPage from "../src/pages/Landing";
 import PrivacyPage from "../src/pages/Privacy";
+import SolutionPage from "../src/pages/Solution";
 import TermsPage from "../src/pages/Terms";
 
 export interface StaticPage {
@@ -17,6 +19,8 @@ export interface StaticPage {
   path: string;
   /** The file written into dist/; Cloudflare serves dist/privacy.html at /privacy. */
   file: string;
+  /** Optional SEO page title (without " · Mindra"); defaults to the page's <h1> when omitted. */
+  title?: string;
   /** "" keeps index.html's own title, description and canonical address (the landing page's are set there). */
   description: string;
   Component: ComponentType;
@@ -31,6 +35,13 @@ export const pages: StaticPage[] = [
     description: "",
     Component: LandingPage,
   },
+  ...SOLUTION_LIST.map((solution) => ({
+    path: solution.path,
+    file: solution.file,
+    title: solution.seoTitle,
+    description: solution.seoDescription,
+    Component: () => <SolutionPage slug={solution.slug} />,
+  })),
   {
     path: "/privacy",
     file: "privacy.html",

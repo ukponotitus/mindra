@@ -294,7 +294,7 @@ const features: Feature[] = [
   {
     short: "Publishing",
     title: "Plan the month, post on time",
-    text: "Schedule posts on a calendar and publish automatically to YouTube and LinkedIn, with more platforms on the way. Everything else gets a reminder and one-tap sharing.",
+    text: "Posts automatically to YouTube, TikTok and LinkedIn. Reminds you to share on Facebook, Instagram and WhatsApp in one tap.",
     status: "live",
     icon: CalendarDays,
     Demo: CalendarDemo,

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { MessageCircleQuestion, Plus } from "lucide-react";
+import { MessageCircle, MessageCircleQuestion, Plus } from "lucide-react";
 import { defaultCurrency, firstDays, freeAllowances, fromPrice, useOfferLastDay, usePricingPlans } from "../../lib/billing";
 import { cn } from "../../lib/cn";
+import { COMPANY_NAME, COMPANY_NUMBER } from "../../lib/legal";
+import { whatsappUrl } from "./contact";
 import Reveal from "./Reveal";
 import SectionLabel from "./SectionLabel";
 
@@ -35,11 +37,11 @@ const questions = [
   },
   {
     q: "Which social media platforms does Mindra support?",
-    a: "Mindra writes for Instagram, Facebook, TikTok, YouTube Shorts, YouTube, WhatsApp, X, LinkedIn, newsletters, blogs and quote cards. It publishes automatically to YouTube and LinkedIn today; Facebook, Instagram, TikTok and X are built and waiting on each platform's approval. Everywhere else, you share in one tap from your phone or copy the post.",
+    a: "Mindra writes for Instagram, Facebook, TikTok, YouTube Shorts, YouTube, WhatsApp, X, LinkedIn, newsletters, blogs and quote cards. Posts automatically to YouTube, TikTok and LinkedIn. Reminds you to share on Facebook, Instagram and WhatsApp in one tap. Automatic posting to Facebook, Instagram and X is built and waiting on each platform's approval.",
   },
   {
     q: "Can Mindra publish posts automatically?",
-    a: "Yes, to connected YouTube channels and LinkedIn profiles, at the time you schedule. Where automatic posting isn't available yet, Mindra reminds you when a post is due so you can share it.",
+    a: "Yes. Posts automatically to YouTube, TikTok and LinkedIn. Reminds you to share on Facebook, Instagram and WhatsApp in one tap.",
   },
   {
     q: "Is my content published without my approval?",
@@ -59,11 +61,23 @@ const questions = [
   },
   {
     q: "Can I use Mindra for my church or business?",
-    a: "Yes. Mindra is for anyone who makes content regularly: churches and ministries, podcasters and creators, coaches and educators, and businesses and marketing teams.",
+    a: "Yes. Mindra is built for churches and ministries, small and medium businesses, creators and educators (YouTubers, podcasters, coaches and trainers), and marketing agencies and organisations.",
   },
   {
     q: "Will Mindra provide analytics and performance reports?",
     a: "Yes, the basics. Mindra counts the clicks on its links in any post, on any platform, and shows the views, likes and comments of your YouTube posts, with the days and times that work best. Facebook, Instagram and X posts get theirs once Mindra can post there, and reach and watch time come as each platform gives access.",
+  },
+  {
+    q: "Can I pay in Naira from Nigeria?",
+    a: "Yes. Plans are priced in Naira for Nigeria and paid through Paystack using Naira debit cards, bank transfer or USSD. International teams see prices in US dollars.",
+  },
+  {
+    q: "How is Mindra different from Canva, Buffer or CapCut?",
+    a: "Those tools each handle one piece, so you pay for three or four subscriptions and still do the editing and writing by hand. Mindra transcribes your recordings, cuts captioned clips, makes graphics, writes posts in your brand voice, plans your calendar and publishes from one workspace.",
+  },
+  {
+    q: "Who builds and operates Mindra?",
+    a: `Mindra is built and operated by ${COMPANY_NAME} (${COMPANY_NUMBER}), a registered Nigerian software company based in Abuja, Nigeria.`,
   },
   {
     q: "Who owns the content I upload?",
@@ -99,7 +113,7 @@ function offerQuestions(lastDay: string | null, plans: ReturnType<typeof usePric
   return [
     {
       q: "Is Mindra free?",
-      a: `There's a Free plan (${free}), and paid plans start at ${from}.${newDays ? ` New accounts have everything open for their ${firstDays(newDays)}.` : ""} No credit card is needed to start.`,
+      a: `You can start free with one-time starter credits (${free}), with no credit card needed. Paid plans start at ${from}.${newDays ? ` New accounts also have everything open for their ${firstDays(newDays)}.` : ""}`,
     },
   ];
 }
@@ -111,39 +125,65 @@ export default function Faq() {
   // The offer's questions go before "Who owns the content I upload?".
   const owns = questions.findIndex((item) => item.q.startsWith("Who owns"));
   const shown = [...questions.slice(0, owns), ...offerQuestions(lastDay, plans), ...questions.slice(owns)];
+  const faqSchema = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: shown.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  });
 
   return (
     <section id="faq" className="scroll-mt-16 bg-card px-6 py-24 lg:py-32">
-      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-        <Reveal className="lg:sticky lg:top-28 lg:self-start">
-          <SectionLabel icon={MessageCircleQuestion}>FAQ</SectionLabel>
-          <h2 className="mt-6 text-[2.6rem] leading-[1.02] font-medium text-balance text-[#0B0B0F] sm:text-6xl">
-            Questions,
-            <br />
-            <span className="text-[#A3A3AB]">answered.</span>
-          </h2>
-          <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-[#52525B]">
-            The short version: {lastDay ? `it's free in full until ${lastDay}` : "you can start free"}, your content stays yours, and nothing is
-            posted without your approval.
-          </p>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqSchema }} />
+      <div className="mx-auto max-w-7xl">
+        <Reveal className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <SectionLabel icon={MessageCircleQuestion}>FAQ</SectionLabel>
+            <h2 className="mt-6 text-[2.6rem] leading-[1.02] font-medium text-balance text-[#0B0B0F] sm:text-6xl">
+              Questions, <span className="text-[#A3A3AB]">answered.</span>
+            </h2>
+            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[#52525B]">
+              The short version: {lastDay ? `it's free in full until ${lastDay}` : "start free with starter credits"}, your content stays yours, and nothing is
+              posted without your approval.
+            </p>
+          </div>
+          <a
+            href={whatsappUrl("Hi Mindra, I have a question about Mindra.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-black/15 px-5 py-2.5 text-sm font-medium text-[#0B0B0F] transition-colors hover:bg-black/[0.04]"
+          >
+            <MessageCircle aria-hidden="true" className="size-4 text-[#5B4DE0]" />
+            Ask us on WhatsApp
+          </a>
         </Reveal>
 
-        <Reveal delay={120}>
-          <div className="border-t border-black/10">
+        <Reveal delay={100} className="mt-12">
+          <div className="grid items-start gap-3 md:grid-cols-2">
             {shown.map((item, i) => {
               const isOpen = open === i;
               return (
-                <div key={item.q} className="border-b border-black/10">
+                <div
+                  key={item.q}
+                  className={cn(
+                    "rounded-2xl border transition-colors duration-200",
+                    isOpen ? "border-[#5B4DE0]/35 bg-[#FAFAFC]" : "border-black/10 bg-card hover:border-black/20",
+                  )}
+                >
                   <button
+                    type="button"
                     onClick={() => setOpen(isOpen ? null : i)}
                     aria-expanded={isOpen}
                     aria-controls={`faq-answer-${i}`}
-                    className="group flex w-full items-center justify-between gap-6 py-6 text-left"
+                    className="group flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
                   >
-                    <span className="text-lg font-medium text-balance text-[#0B0B0F] sm:text-xl">{item.q}</span>
+                    <span className="text-[16px] font-medium text-balance text-[#0B0B0F] sm:text-[17px]">{item.q}</span>
                     <span
                       className={cn(
-                        "grid size-9 shrink-0 place-items-center rounded-full transition-[background-color,rotate] duration-200 ease-out",
+                        "grid size-8 shrink-0 place-items-center rounded-full transition-[background-color,rotate] duration-200 ease-out",
                         isOpen ? "rotate-45 bg-[#0B0B0F] text-white" : "bg-[#F4F4F5] text-[#18181B]",
                       )}
                     >
@@ -160,7 +200,7 @@ export default function Faq() {
                         exit={{ opacity: 0, transition: { duration: 0 } }}
                         transition={{ duration: 0.2, ease: "easeOut" }}
                       >
-                        <p className="max-w-2xl pr-14 pb-6 text-[15.5px] leading-relaxed text-pretty text-[#52525B]">{item.a}</p>
+                        <p className="px-5 pb-5 text-[15px] leading-relaxed text-pretty text-[#52525B] sm:px-6">{item.a}</p>
                       </motion.div>
                     )}
                   </AnimatePresence>

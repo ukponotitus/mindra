@@ -21,11 +21,15 @@ export default function LandingPage() {
   const page = useRef<HTMLDivElement>(null);
   useDocumentTitle(null);
 
-  // A link to a section from another page (the footer on the privacy and terms pages) opens the page at that section;
-  // the browser can't do it on its own because the sections don't exist until the app has rendered.
+  // A link to a section from another page (the footer on the privacy, terms and solution pages) opens the page at that
+  // section; otherwise open at the top.
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
-    if (id) document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+    if (id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   }, []);
 
   // Marks sections that are off-screen so their CSS loops pause (see `[data-offscreen]` in index.css).

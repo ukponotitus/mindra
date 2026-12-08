@@ -2,6 +2,10 @@
 <!-- The public pages, for search engines. The app's own pages need signing in, so they aren't listed. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://mindra.online/</loc></url>
+  <url><loc>https://mindra.online/churches</loc></url>
+  <url><loc>https://mindra.online/businesses</loc></url>
+  <url><loc>https://mindra.online/creators</loc></url>
+  <url><loc>https://mindra.online/agencies</loc></url>
   <url><loc>https://mindra.online/privacy</loc></url>
   <url><loc>https://mindra.online/terms</loc></url>
   <url><loc>https://mindra.online/data-deletion</loc></url>

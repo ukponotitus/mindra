@@ -12,6 +12,7 @@ import {
 import { Captions, ChevronRight, PenLine, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useOfferLastDay } from "../../lib/billing";
+import { HeroDemoPlayer, hasDemoVideo } from "./DemoVideo";
 import SignupOffer from "./SignupOffer";
 import { useAudience } from "./audience";
 import Phone from "./hero/Phone";
@@ -69,7 +70,7 @@ function Stage({ progress, pointerX, pointerY }: StageProps) {
   return (
     // --offset: how far each side phone sits from the centre. On phones they only peek out from behind.
     // The stage is an illustration, so screen readers skip its mock screens.
-    <div aria-hidden="true" className="relative mt-16 h-[540px] [--offset:50vw] sm:h-[640px] md:[--offset:clamp(250px,23vw,340px)]">
+    <div aria-hidden="true" className="relative mt-20 h-[540px] [--offset:50vw] sm:h-[640px] md:[--offset:clamp(250px,23vw,340px)] lg:mt-24">
       {/* The horizon: the rim of a dark planet, lit from behind, fading out towards the edges. */}
       <motion.div
         aria-hidden="true"
@@ -194,48 +195,97 @@ export default function Hero() {
       }}
       className="relative overflow-hidden bg-black text-white"
     >
-      <div className="relative mx-auto max-w-6xl px-6 pt-24 text-center sm:pt-36">
-        {signedIn ? (
-          <motion.a
-            {...enter(0)}
-            href="#roadmap"
-            className="group inline-flex items-center gap-1 rounded-full border border-white/15 bg-card/[0.06] py-1.5 pr-3 pl-4 text-[13px] font-medium text-white/80 transition-colors hover:bg-card/10"
-          >
-            {lastDay ? `Free in full until ${lastDay}` : "Now open to everyone"}
-            <ChevronRight aria-hidden="true" className="size-3.5 text-white/50 transition-transform group-hover:translate-x-0.5" />
-          </motion.a>
-        ) : (
-          <motion.div {...enter(0)}>
-            <SignupOffer />
-          </motion.div>
-        )}
+      <div
+        className={
+          hasDemoVideo
+            ? "relative z-10 mx-auto max-w-7xl px-6 pt-24 sm:pt-28 lg:pt-32"
+            : "relative z-10 mx-auto max-w-6xl px-6 pt-24 text-center sm:pt-36"
+        }
+      >
+        <div
+          className={
+            hasDemoVideo
+              ? "grid items-center gap-10 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.25fr)] lg:gap-12"
+              : undefined
+          }
+        >
+          <div className={hasDemoVideo ? "text-center lg:text-left" : undefined}>
+            {signedIn ? (
+              <motion.a
+                {...enter(0)}
+                href="#roadmap"
+                className="group inline-flex items-center gap-1 rounded-full border border-white/15 bg-card/[0.06] py-1.5 pr-3 pl-4 text-[13px] font-medium text-white/80 transition-colors hover:bg-card/10"
+              >
+                {lastDay ? `Free in full until ${lastDay}` : "Now open to everyone"}
+                <ChevronRight aria-hidden="true" className="size-3.5 text-white/50 transition-transform group-hover:translate-x-0.5" />
+              </motion.a>
+            ) : (
+              <motion.div {...enter(0)}>
+                <SignupOffer compact={hasDemoVideo} />
+              </motion.div>
+            )}
 
-        <h1 className="mt-7 text-[2.6rem] leading-[1.04] font-semibold text-balance sm:text-6xl lg:text-[5.2rem]">
-          <motion.span {...enter(1)} className="block">
-            {copy.headline[0]}
-          </motion.span>
-          <motion.span {...enter(2)} className="block text-white/50">
-            {copy.headline[1]}
-          </motion.span>
-        </h1>
+            <h1
+              className={
+                hasDemoVideo
+                  ? "mt-5 text-[2.4rem] leading-[1.04] font-semibold text-balance sm:text-5xl lg:text-[3.15rem] xl:text-[3.65rem]"
+                  : "mt-7 text-[2.6rem] leading-[1.04] font-semibold text-balance sm:text-6xl lg:text-[5.2rem]"
+              }
+            >
+              <motion.span {...enter(1)} className="block">
+                {copy.headline[0]}
+              </motion.span>
+              <motion.span {...enter(2)} className="block text-white/50">
+                {copy.headline[1]}
+              </motion.span>
+            </h1>
 
-        <motion.p {...enter(3)} className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty text-white/60 sm:text-[21px]">
-          {copy.lead}
-          <span className="hidden sm:inline"> {copy.more}</span>
-        </motion.p>
+            <motion.p
+              {...enter(3)}
+              className={
+                hasDemoVideo
+                  ? "mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-pretty text-white/65 sm:text-base lg:mx-0"
+                  : "mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty text-white/60 sm:text-[21px]"
+              }
+            >
+              {copy.lead}
+              {!hasDemoVideo && <span className="hidden sm:inline"> {copy.more}</span>}
+            </motion.p>
 
-        <motion.div {...enter(4)} className="mt-9 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-9">
-          <Link to={startTo} className="rounded-full bg-card px-8 py-3.5 text-[15px] font-semibold text-black transition-colors hover:bg-card/85">
-            {signedIn ? "Open your workspace" : "Sign up free"}
-          </Link>
-          <a href="#how" className="group inline-flex items-center gap-1 text-[15px] font-medium text-[#B4A9FF] transition-colors hover:text-white">
-            See how Mindra works
-            <ChevronRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </a>
-        </motion.div>
-        <motion.p {...enter(5)} className="mt-5 text-xs text-white/40">
-          {lastDay ? `Everything free until ${lastDay}` : "Free to start"} · No credit card required
-        </motion.p>
+            <motion.div
+              {...enter(4)}
+              className={
+                hasDemoVideo
+                  ? "mt-6 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4 lg:justify-start"
+                  : "mt-9 flex flex-col items-center justify-center gap-5 sm:flex-row sm:gap-9"
+              }
+            >
+              <Link to={startTo} className="rounded-full bg-card px-7 py-3 text-[15px] font-semibold text-black transition-colors hover:bg-card/85">
+                {signedIn ? "Open your workspace" : "Sign up free"}
+              </Link>
+              <a
+                href="#how"
+                className={
+                  hasDemoVideo
+                    ? "group inline-flex items-center gap-1.5 rounded-full border border-white/15 px-6 py-3 text-[15px] font-medium text-white/85 transition-colors hover:bg-white/[0.06] hover:text-white"
+                    : "group inline-flex items-center gap-1 text-[15px] font-medium text-[#B4A9FF] transition-colors hover:text-white"
+                }
+              >
+                See how it works
+                <ChevronRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </a>
+            </motion.div>
+            <motion.p {...enter(5)} className="mt-4 text-xs text-white/40">
+              {lastDay ? `Everything free until ${lastDay}` : "Free to start"} · No credit card required
+            </motion.p>
+          </div>
+
+          {hasDemoVideo && (
+            <motion.div {...enter(2)} className="min-w-0">
+              <HeroDemoPlayer />
+            </motion.div>
+          )}
+        </div>
       </div>
 
       {/* The demo screens only tick while the hero is on screen. */}

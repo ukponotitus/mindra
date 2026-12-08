@@ -7,22 +7,22 @@ import Reveal from "./Reveal";
 import SectionLabel from "./SectionLabel";
 
 const byHand = [
-  "Rewriting the same content for every platform",
-  "Spending hours editing videos",
-  "Writing captions by hand",
-  "Switching between a handful of tools",
-  "Struggling to keep up a posting schedule",
+  "Starting from scratch every week instead of reusing what you have",
+  "Paying for four or five separate editing and scheduling tools",
+  "Spending hours cutting clips and writing captions by hand",
+  "Rewriting the same message differently for every platform",
+  "Struggling to stay consistent with a posting schedule",
   "Losing track of what you've already made",
 ];
 
 const withMindra = [
-  "Content made from what you already have",
-  "Highlights found for you",
-  "Captions and short clips, ready to post",
-  "Each post shaped for its platform",
-  "Every post in one content library",
-  "Plan, review and schedule in one place",
-  "Published through supported integrations",
+  "Repurpose videos, audio, photos and flyers you already have",
+  "Highlights, captioned clips and graphics made for you",
+  "Every post written in your consistent brand voice",
+  "One workspace replacing multiple expensive tools",
+  "Plan, review and schedule on one calendar",
+  "Posts automatically to YouTube, TikTok and LinkedIn",
+  "Reminds you to share on Facebook, Instagram and WhatsApp in one tap",
 ];
 
 const clips = [

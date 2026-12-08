@@ -1,11 +1,11 @@
 import { useLocation } from "react-router";
 
-// Who the landing page's first screen speaks to: a link with ?for=business, ?for=church or ?for=creator (each ad or
-// post links to its own) changes the headline and the words in the demo phones, so a shop owner sees a product launch
-// and a church sees its service. Without one the headline speaks to everyone and the phones show a small business.
-// The choice is kept for the visit.
+// Who the landing page's first screen speaks to: a link with ?for=business, ?for=church, ?for=creator or ?for=agency
+// (each ad or post links to its own) changes the headline and the words in the demo phones, so a shop owner sees a
+// product launch and a church sees its service. Without one the headline speaks to everyone and the phones show a small
+// business. The choice is kept for the visit.
 
-export type Audience = "general" | "business" | "church" | "creator";
+export type Audience = "general" | "business" | "church" | "creator" | "agency";
 
 export interface AudienceCopy {
   /** The headline's two lines: what you start from, then what you get. */
@@ -46,20 +46,20 @@ const BUSINESS_DEMO = {
 const COPY: Record<Audience, AudienceCopy> = {
   general: {
     headline: ["Turn one video", "into a week of posts."],
-    lead: "Mindra writes posts for Instagram, Facebook, TikTok and WhatsApp in your voice, makes the clips and graphics, and posts them for you.",
-    more: "Start from a video, a flyer, a few photos or the plan you already have.",
+    lead: "Mindra transforms your existing videos, photos and flyers into clips, graphics and posts in your voice — posting automatically to YouTube, TikTok and LinkedIn, and reminding you to share on Facebook, Instagram and WhatsApp in one tap.",
+    more: "One platform for businesses, churches, creators and teams — without juggling multiple expensive tools.",
     ...BUSINESS_DEMO,
   },
   business: {
     headline: ["Turn your product video", "into a week of posts."],
-    lead: "Mindra writes posts for Instagram, Facebook, TikTok and WhatsApp in your brand's voice, makes the clips and graphics, and posts them for you.",
-    more: "Start from a video, a flyer, a few product photos or your price list.",
+    lead: "Mindra turns your product videos, photos and flyers into ready-to-publish posts, clips and graphics in your brand's voice — saving hours and replacing multiple tools.",
+    more: "Posts automatically to YouTube, TikTok and LinkedIn, and reminds you to share on Facebook, Instagram and WhatsApp in one tap.",
     ...BUSINESS_DEMO,
   },
   church: {
     headline: ["Turn Sunday's service", "into a week of posts."],
-    lead: "Mindra writes posts for Instagram, Facebook, TikTok and WhatsApp in your church's voice, cuts the clips and quote cards, and posts them for you.",
-    more: "Start from the service recording, a programme flyer or your weekly plan.",
+    lead: "Mindra turns your sermons, devotionals and event flyers into captioned clips, quote cards and posts in your church's voice — keeping your community engaged all week.",
+    more: "Posts automatically to YouTube, TikTok and LinkedIn, and reminds you to share on Facebook, Instagram and WhatsApp in one tap.",
     recordingTitle: "Sunday Service",
     speaker: "Pastor David Okon",
     transcript: [
@@ -78,8 +78,8 @@ const COPY: Record<Audience, AudienceCopy> = {
   },
   creator: {
     headline: ["Turn one video", "into a week of content."],
-    lead: "Mindra cuts the clips, writes the captions for every platform in your voice, and posts them for you.",
-    more: "Start from a video, a podcast episode or a few photos.",
+    lead: "Mindra cuts captioned clips and writes posts for every platform in your voice, instead of starting from scratch every week.",
+    more: "Posts automatically to YouTube, TikTok and LinkedIn, and reminds you to share on Facebook, Instagram and WhatsApp in one tap.",
     recordingTitle: "Episode 12",
     speaker: "Tobi, The Side Hustle Show",
     transcript: [
@@ -95,6 +95,12 @@ const COPY: Record<Audience, AudienceCopy> = {
     whatsapp: "New episode: how I got my first 1,000 followers, plus a 40-second clip.",
     card: "Consistency beats talent online.",
     cardLabel: "Quote card · Facebook",
+  },
+  agency: {
+    headline: ["Turn client content", "into a month of posts."],
+    lead: "Mindra turns recordings, product photos and event flyers into clips, graphics and platform-ready posts in each brand's voice — planned and scheduled from one platform.",
+    more: "Posts automatically to YouTube, TikTok and LinkedIn, and reminds you to share on Facebook, Instagram and WhatsApp in one tap.",
+    ...BUSINESS_DEMO,
   },
 };
 

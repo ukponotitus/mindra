@@ -18,14 +18,43 @@
         "@context": "https://schema.org",
         "@graph": [
           { "@type": "WebSite", "@id": "https://mindra.online/#website", "name": "Mindra", "url": "https://mindra.online/", "publisher": { "@id": "https://mindra.online/#organization" } },
-          { "@type": "Organization", "@id": "https://mindra.online/#organization", "name": "Mindra", "legalName": "Nextjillion Limited", "url": "https://mindra.online/", "logo": "https://mindra.online/brand/mindra-logo.png", "address": { "@type": "PostalAddress", "addressLocality": "Abuja", "addressRegion": "FCT", "addressCountry": "NG" } },
+          {
+            "@type": "Organization",
+            "@id": "https://mindra.online/#organization",
+            "name": "Mindra",
+            "alternateName": ["Mindra AI", "Mindra Online"],
+            "legalName": "Nextjillion Limited",
+            "url": "https://mindra.online/",
+            "logo": "https://mindra.online/brand/mindra-logo.png",
+            "email": "hello@mindra.online",
+            "telephone": "+2348107249563",
+            "sameAs": [
+              "https://www.linkedin.com/company/146879496/",
+              "https://www.linkedin.com/company/nextjillion",
+              "https://www.youtube.com/@MindraOfficial-t5v",
+              "https://www.tiktok.com/@mindraofficial1",
+              "https://www.instagram.com/mindraofficial/",
+              "https://x.com/MindraOfficials"
+            ],
+            "address": { "@type": "PostalAddress", "addressLocality": "Abuja", "addressRegion": "FCT", "addressCountry": "NG" }
+          },
           {
             "@type": "SoftwareApplication",
             "name": "Mindra",
             "url": "https://mindra.online/",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
+            "inLanguage": "en",
             "description": "Create social media posts, captions and short videos from audio, video, text and images. Plan, organise and publish content with AI.",
+            "featureList": [
+              "AI video and audio transcription",
+              "Automatic short-form captioned video clips",
+              "Social media posts written in your brand voice",
+              "Event flyer and photo post captioning",
+              "AI content calendar and post briefs",
+              "Branded graphics and carousel generator",
+              "Automatic publishing to YouTube, TikTok and LinkedIn"
+            ],
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "NGN" },
             "publisher": { "@id": "https://mindra.online/#organization" }
           }

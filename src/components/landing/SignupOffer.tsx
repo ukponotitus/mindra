@@ -8,13 +8,33 @@ import { useCtaLinks } from "./useCtaLinks";
 /** The hero's offer, as a banner that's a link to sign-up: while the launch offer is on, that everything is free
  * until its last day; after it, what a free account gets each month. The date and numbers are the API's
  * (`useSignupOffer`), never typed in. */
-export default function SignupOffer() {
+export default function SignupOffer({ className, compact = false }: { className?: string; compact?: boolean } = {}) {
   const { startTo } = useCtaLinks();
   const offer = useSignupOffer();
+  if (compact) {
+    return (
+      <Link
+        to={startTo}
+        className={cn(
+          "group inline-flex max-w-full items-center gap-2.5 rounded-full border border-[#B4A9FF]/35 bg-[#B4A9FF]/[0.12] py-1.5 pr-3.5 pl-1.5 text-left transition-colors hover:bg-[#B4A9FF]/[0.2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4A9FF]",
+          className,
+        )}
+      >
+        <span className="shrink-0 rounded-full bg-[#B4A9FF] px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[#0B0B1A] uppercase">
+          Free
+        </span>
+        <span className="truncate text-[13px] font-medium text-white/90">{offer.headline}</span>
+        <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 text-[#B4A9FF] transition-transform group-hover:translate-x-0.5" />
+      </Link>
+    );
+  }
   return (
     <Link
       to={startTo}
-      className="group mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-[#B4A9FF]/50 bg-[#B4A9FF]/[0.14] py-3 pr-4 pl-3 text-left transition-colors hover:bg-[#B4A9FF]/[0.22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4A9FF]"
+      className={cn(
+        "group mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-[#B4A9FF]/50 bg-[#B4A9FF]/[0.14] py-3 pr-4 pl-3 text-left transition-colors hover:bg-[#B4A9FF]/[0.22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4A9FF]",
+        className,
+      )}
     >
       <span className="shrink-0 rounded-xl bg-[#B4A9FF] px-3 py-2 text-sm font-bold tracking-wide text-[#0B0B1A] uppercase">Free</span>
       <span className="min-w-0 flex-1">

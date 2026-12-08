@@ -10,6 +10,7 @@ import {
   fromPrice,
   money,
   planPrice,
+  pricePerPost,
   recordingAllowance,
   rememberCurrency,
   useBilling,
@@ -84,7 +85,7 @@ function planNote(billing: BillingOverview, currency: Currency) {
       if (billing.payments.subscription) return paidNote(billing, billing.payments.subscription);
       return until ? `Paid until ${until}. After that it's on the ${afterwards(billing)} plan.` : "Paid for.";
     default:
-      return "The Free plan. Upgrade for more hours, clips without the watermark and posting to your accounts.";
+      return "The Free plan includes one-time starter AI credits. Upgrade for monthly posts, watermark-free clips and more connected accounts.";
   }
 }
 
@@ -122,6 +123,8 @@ function Meter({ label, used, limit, detail }: { label: string; used: number; li
 function PlanCard({ plan, current, interval, currency, action }: { plan: PricingPlan; current: boolean; interval: BillingInterval; currency: Currency; action?: ReactNode }) {
   const paid = plan.prices.USD.monthly > 0;
   const yearly = interval === "yearly" && paid;
+  const perPost = pricePerPost(plan, currency, yearly);
+  const resets = plan.resets_monthly !== false;
   return (
     <article
       className={cn(
@@ -140,15 +143,16 @@ function PlanCard({ plan, current, interval, currency, action }: { plan: Pricing
       {plan.tagline && <p className="mt-1 min-h-10 text-sm text-pretty text-muted-foreground">{plan.tagline}</p>}
       <p className="mt-3 text-2xl font-semibold text-foreground tabular-nums">
         {money(planPrice(plan, currency, yearly ? "yearly" : "monthly"), currency)}
-        <span className="ml-1 text-sm font-normal text-muted-foreground">{yearly ? "/year" : "/month"}</span>
+        <span className="ml-1 text-sm font-normal text-muted-foreground">{paid ? (yearly ? "/year" : "/month") : "starter"}</span>
       </p>
-      <p className="mt-0.5 h-4 text-xs text-muted-foreground tabular-nums">
-        {paid ? (yearly ? "2 months free" : `or ${money(planPrice(plan, currency, "yearly"), currency)} a year (2 months free)`) : ""}
+      <p className="mt-0.5 min-h-4 text-xs text-muted-foreground tabular-nums">
+        {paid ? (yearly ? "2 months free" : `or ${money(planPrice(plan, currency, "yearly"), currency)} a year (2 months free)`) : "One-time starter credits"}
       </p>
+      {perPost && <p className="mt-2 text-xs font-medium text-primary tabular-nums">{perPost}</p>}
       <ul className="mt-4 flex-1 space-y-2 text-sm">
         <li className="flex gap-2 text-foreground">
           <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-          {recordingAllowance(plan.hours_per_month)}
+          {recordingAllowance(plan.hours_per_month, resets)}
         </li>
         {plan.features.map(({ text, soon, included }) => {
           const Icon = included ? Check : Minus;
@@ -435,33 +439,51 @@ export default function Billing() {
         <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {usage.hours_limit != null && usage.hours_limit < 1 ? (
             <Meter
-              label="Minutes of video this month"
+              label={usage.resets_on ? "Minutes of video this month" : "Starter video minutes"}
               used={Math.round(usage.hours_used * 60)}
               limit={Math.round(usage.hours_limit * 60)}
-              detail={`More recording time from ${dayText(usage.resets_on)}. Pasted transcripts don't count.`}
+              detail={
+                usage.resets_on
+                  ? `More recording time from ${dayText(usage.resets_on)}. Pasted transcripts don't count.`
+                  : "One-time starter recording allowance. Pasted transcripts don't count."
+              }
             />
           ) : (
             <Meter
-              label="Hours of video this month"
+              label={usage.resets_on ? "Hours of video this month" : "Starter video hours"}
               used={usage.hours_used}
               limit={usage.hours_limit}
-              detail={`More recording time from ${dayText(usage.resets_on)}. Pasted transcripts don't count.`}
+              detail={
+                usage.resets_on
+                  ? `More recording time from ${dayText(usage.resets_on)}. Pasted transcripts don't count.`
+                  : "One-time starter recording allowance. Pasted transcripts don't count."
+              }
             />
           )}
           <Meter
             label="Connected accounts"
             used={usage.connected_accounts}
             limit={accountsLimit}
-            detail={accountsLimit === 0 ? "This plan doesn't post to accounts by itself: you get a reminder at each post's time." : "Accounts Mindra posts to by itself."}
+            detail={
+              accountsLimit === 0
+                ? "This plan doesn't post to accounts by itself: you get a reminder at each post's time."
+                : plan.accounts_per_platform != null && accountsLimit != null && accountsLimit > 1
+                  ? `Accounts Mindra posts to by itself (up to ${plan.accounts_per_platform} per platform).`
+                  : "Accounts Mindra posts to by itself."
+            }
           />
           <Meter
-            label="AI-generated posts this month"
+            label={usage.resets_on ? "AI-generated posts this month" : "Starter AI-generated posts"}
             used={usage.posts_used}
             limit={usage.posts_limit}
-            detail={`Each post Mindra writes counts, deleted or not. Rewrites and suggestions don't. More from ${dayText(usage.resets_on)}.`}
+            detail={
+              usage.resets_on
+                ? `Each post Mindra writes counts, deleted or not. Rewrites and suggestions don't. More from ${dayText(usage.resets_on)}.`
+                : "One-time starter credits. Each post Mindra writes counts, deleted or not. Upgrade for monthly posts."
+            }
           />
           <Meter
-            label="Clips this month"
+            label={usage.resets_on ? "Clips this month" : "Starter clips"}
             used={usage.clips_used}
             limit={usage.clips_limit}
             detail={[
@@ -472,20 +494,20 @@ export default function Billing() {
             ].join("")}
           />
           <Meter
-            label="Image or flyer projects this month"
+            label={usage.resets_on ? "Image or flyer projects this month" : "Starter image or flyer projects"}
             used={usage.picture_projects_used}
             limit={usage.picture_projects_limit}
-            detail="Photo and flyer posts started this month. Adding pictures to one doesn't count."
+            detail={usage.resets_on ? "Photo and flyer posts started this month. Adding pictures to one doesn't count." : "One-time starter allowance. Adding pictures to one doesn't count."}
           />
           <Meter
-            label="AI images this month"
+            label={usage.resets_on ? "AI images this month" : "Starter AI images"}
             used={usage.ai_images_used}
             limit={usage.ai_images_limit}
             detail="Pictures Mindra makes for posts and campaigns. One that couldn't be made doesn't count."
           />
           {assistantOn && (
             <Meter
-              label="Assistant messages this month"
+              label={usage.resets_on ? "Assistant messages this month" : "Starter assistant messages"}
               used={usage.assistant_messages_used}
               limit={usage.assistant_messages_limit}
               detail="Each message you send the assistant counts. One it couldn't answer doesn't."
