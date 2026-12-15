@@ -1,7 +1,8 @@
 // Cloudflare Workers config for the frontend: `pnpm run build`, then `npx wrangler deploy` serves dist/ as static
 // assets. Every path that isn't a file gets index.html, so React Router's deep links (/projects/…, /privacy) work.
-// Only Mindra's short links (/l/<code>) and the website's visit notes (/v) run the Worker's script (worker/index.js),
-// which passes them to the API with the visitor's country.
+// The Worker's script (worker/index.js) runs first: it passes Mindra's short links (/l/<code>) and the website's visit
+// notes (/v) to the API with the visitor's country, shows the maintenance page while MAINTENANCE is "on", and otherwise
+// serves the files.
 {
   "name": "mindra",
   "main": "worker/index.js",
@@ -9,13 +10,17 @@
   // The public address: https://mindra.<account subdomain>.workers.dev
   "workers_dev": true,
   // Where short links are counted and sent on (no trailing slash). `wrangler dev --var API_URL:http://…` changes it.
+  // MAINTENANCE "on" shows every visitor the "back soon" page (worker/maintenance.js) while the API is switched off,
+  // keeping the legal pages up for the platforms' reviews; "off" serves the site as usual. Change it and push.
   "vars": {
-    "API_URL": "https://api.mindra.online"
+    "API_URL": "https://api.mindra.online",
+    "MAINTENANCE": "on"
   },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/l/*", "/v"]
+    // Every request runs the script first, so the maintenance switch covers the whole site.
+    "run_worker_first": true
   }
 }

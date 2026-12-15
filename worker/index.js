@@ -1,5 +1,5 @@
-// The Worker in front of mindra.online. Files in dist/ are served as static assets without running this script; only
-// /l/* and /v run it first (`run_worker_first` in wrangler.jsonc). /l/* are Mindra's short links: each is passed to
+// The Worker in front of mindra.online. It runs first for every request (`run_worker_first` in wrangler.jsonc): while
+// MAINTENANCE is "on" it shows the maintenance page (maintenance.js); otherwise files in dist/ are served as they are. /l/* are Mindra's short links: each is passed to
 // the API (API_URL), with the visitor's country from Cloudflare, and the API counts the click and answers with a
 // redirect to where the link goes. /v is the website's note that a page was looked at (src/lib/visits.ts), passed to
 // the API's /api/visits/ with the country, the state or region, and a visitor id: a hash of the day, the visitor's
@@ -11,9 +11,18 @@
 // The Referer says which site sent the click; the API keeps its site only, as a count.
 const PASSED_HEADERS = ["User-Agent", "Referer", "Sec-Purpose", "Purpose", "X-Purpose", "X-Moz"];
 
+import { maintenancePage, stillServed } from "./maintenance.js";
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (env.MAINTENANCE === "on") {
+      // The API is switched off: visit notes go nowhere, and everything but the legal pages and their files shows the
+      // "back soon" page.
+      if (url.pathname === "/v") return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+      if (!stillServed(url.pathname)) return maintenancePage();
+      return env.ASSETS.fetch(request);
+    }
     if (url.pathname.startsWith("/l/")) return followShortLink(request, url, env);
     if (url.pathname === "/v") return recordVisit(request, env, ctx);
     return env.ASSETS.fetch(request);
